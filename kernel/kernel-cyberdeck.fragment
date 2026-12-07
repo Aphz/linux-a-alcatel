@@ -1,0 +1,29 @@
+# === Cyberdeck: drivers del deck (incrustados, chicos) ===
+CONFIG_LOCALVERSION="-cyberdeck"
+# depuración por si la pantalla queda negra
+CONFIG_DEBUG_FS=y
+CONFIG_DEVMEM=y
+CONFIG_MAGIC_SYSRQ=y
+# USB-serie para ESP32 y dongles
+CONFIG_USB_SERIAL=y
+CONFIG_USB_SERIAL_CP210X=y
+CONFIG_USB_SERIAL_CH341=y
+CONFIG_USB_SERIAL_FTDI_SIO=y
+CONFIG_USB_SERIAL_PL2303=y
+CONFIG_USB_SERIAL_OPTION=y
+CONFIG_USB_SERIAL_WWAN=y
+# ACM anfitrión (ESP32-C6 de USB nativo)
+CONFIG_USB_ACM=y
+# USB anfitrión en el OTG MUSB
+CONFIG_USB_OTG=y
+# táctil Goodix
+CONFIG_INPUT_TOUCHSCREEN=y
+CONFIG_TOUCHSCREEN_GOODIX=y
+# cargador bq24158 (familia bq2415x)
+CONFIG_POWER_SUPPLY=y
+CONFIG_CHARGER_BQ2415X=y
+# regulador PMIC MT6323 (rieles de táctil/panel)
+CONFIG_REGULATOR=y
+CONFIG_REGULATOR_MT6323=y
+# panel Raydium RM68200 (DSI) para fase 2b
+CONFIG_DRM_PANEL_RAYDIUM_RM68200=y

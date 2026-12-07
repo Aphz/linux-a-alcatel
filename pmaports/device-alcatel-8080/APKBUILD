@@ -1,0 +1,33 @@
+# Reference: <https://postmarketos.org/devicepkg>
+# Port propio de postmarketOS para la Alcatel Pixi 3 (10) Wi-Fi, modelo 8080 (MT8127)
+pkgname=device-alcatel-8080
+pkgdesc="Alcatel OneTouch Pixi 3 (10) Wi-Fi"
+pkgver=1
+pkgrel=4
+url="https://postmarketos.org"
+license="MIT"
+arch="armv7"
+options="!check !archcheck"
+depends="
+	android-tools-mkbootimg
+	mtk-mkimage
+	linux-cyberdeck
+	postmarketos-base
+"
+makedepends="devicepkg-dev"
+# El .dtb lo compila el kernel (linux-cyberdeck) desde el .dts: fuente única, nunca un binario a mano.
+source="
+	deviceinfo
+	kernel-cmdline.conf
+	50-cyberdeck.sh
+"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+	install -Dm755 "$srcdir"/50-cyberdeck.sh \
+		"$pkgdir"/usr/share/mkinitfs/hooks/50-cyberdeck.sh
+}
