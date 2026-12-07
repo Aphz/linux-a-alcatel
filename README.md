@@ -21,9 +21,12 @@ Port propio de **postmarketOS / Linux mainline** para la tablet **Alcatel OneTou
 | GPU Mali-450 (`lima`) | Inicializa; sin probar con imagen |
 | Pantalla (DSI + panel Raydium RM68200) | **No funciona**: faltan los timings reales; la variante experimental dañó la imagen del panel (ver advertencia) |
 | Retroiluminación (backlight) | No: sin driver PWM propio; LK la deja encendida |
-| Táctil Goodix GT9xx (i2c-1, 0x5d), cargador bq24158, acelerómetros, USB-serie, cámara UVC | Drivers incrustados en el kernel; **sin probar en vivo** |
+| USB-serie (cp210x, ch341, ftdi, pl2303, option), `cdc_acm`, cámara USB `uvcvideo` | Drivers cargados y registrados (verificado en vivo) |
+| Táctil Goodix GT9xx (i2c-1, 0x5d), cargador bq24158, acelerómetros (MC3230/BMA2xx) | Driver incrustado, pero **falta su nodo en el DTS** (con GPIO/IRQ reales): aún no se detectan |
 | eMMC interna | No inicializa en mainline (`Card stuck being busy`); desactivada en el DTS |
 | Wi-Fi / Bluetooth internos (combo MT6627) | Sin driver mainline |
+
+Probado en **dos unidades** del modelo 8080 con el mismo firmware (`LRX21M.vE6G-0`): la segunda se hizo completa con la variante segura (Linux no toca el panel) y quedó estable.
 
 Detalles técnicos en [`docs/HARDWARE.md`](docs/HARDWARE.md) y la historia del trabajo en [`docs/BITACORA.md`](docs/BITACORA.md).
 

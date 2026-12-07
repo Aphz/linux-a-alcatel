@@ -43,3 +43,13 @@ Notas del trabajo sobre una unidad de la Alcatel Pixi 3 (10) 8080, 6–7 de dici
 - Probar en vivo táctil, cargador, acelerómetros, USB-serie y cámara UVC (por serie/red, sin necesidad de pantalla).
 - eMMC en mainline; rootfs en microSD.
 - Wi-Fi/Bluetooth internos (MT6627): sin driver mainline; alternativa con adaptador USB.
+
+## 2026-12-07 — segunda unidad, todo con la variante segura
+- Otra Alcatel 8080 recién reseteada, mismo firmware. **GPT, boot y recovery idénticos** a la primera (solo difieren ~630 bytes de datos propios de la unidad, que se respaldan).
+- Respaldo de solo lectura con mtkclient tomando el preloader con un **reinicio en caliente** (`adb reboot` con mtkclient ya esperando): no hace falta apagarla ni reenchufar.
+- Root: como el boot de fábrica es byte a byte igual, sirve la misma imagen parcheada por Magisk 25.2 (verificada por hash). La app de Magisk puede quedarse en el splash sin red; el permiso de root se concede igual desde el diálogo (con la pantalla desbloqueada; con pantalla bloqueada se deniega solo) y se persiste con `magisk --sqlite`.
+- Debloat de 85 paquetes (191 → 107). Para quitar Google Play Services hay que vaciar antes `/data/system/device_policies.xml` (con respaldo) y reiniciar.
+- Imagen segura en *recovery*: kernel `-cyberdeck4`, DTB sin nodo de panel (DSI/PHY/OVL/RDMA/eMMC apagados). Tras escribir, la tablet queda en el preloader (USB `0e8d:2000`): `mtk reset` la apaga y se enciende con Power. Los scripts ahora hacen `wo …;reset`.
+- Verificado por red: arranque estable (watchdog frenado), red automática, telnet, drivers USB-serie/ACM/UVC registrados, eMMC sin mensajes, y **nada toca el DSI** (`card0` = simplefb pasivo).
+- Siguiente (sin riesgo para la pantalla): describir en el DTS el táctil, el cargador y los acelerómetros con sus GPIO/IRQ reales.
+

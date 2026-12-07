@@ -38,6 +38,11 @@ echo "Destino: partición boot (offset $OFF, largo $LEN) de la tablet que entre 
 echo "Antes: SOLO la tablet a grabar ($DECK) enchufable; las demás DESENCHUFADAS."
 read "OK?Escribe GRABAR para continuar: "
 [[ "$OK" == "GRABAR" ]] || { echo "Cancelado. No se grabó nada."; exit 1; }
-echo "Ahora: apaga la tablet del todo y enchúfala apagada cuando aparezca 'Waiting for PreLoader'."
-"$MTK" wo $OFF $LEN "$IMG"
+if adb devices | grep -q "^$DECK"; then
+  echo "Reiniciando la tablet para entrar al preloader…"; ( sleep 4; adb -s $DECK reboot </dev/null ) &
+else
+  echo "Tablet sin adb: enchúfala APAGADA cuando aparezca 'Waiting for PreLoader'."
+fi
+"$MTK" multi "wo $OFF $LEN $IMG;reset"
+echo "La tablet queda apagada: presiona Power para encenderla."
 echo "Listo. Desenchufa y enciende la tablet normal."
