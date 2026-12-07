@@ -1,0 +1,15 @@
+# === Cyberdeck v2: cámaras (USB/UVC) + sensores de movimiento ===
+CONFIG_LOCALVERSION="-cyberdeck2"
+# Framework de medios + cámara USB (UVC) por el hub OTG
+CONFIG_MEDIA_SUPPORT=y
+CONFIG_MEDIA_CAMERA_SUPPORT=y
+CONFIG_VIDEO_DEV=y
+CONFIG_MEDIA_USB_SUPPORT=y
+CONFIG_USB_VIDEO_CLASS=y
+# Sensores de movimiento/orientación por I2C (IIO): acelerómetros vistos en vivo
+CONFIG_IIO_BUFFER=y
+CONFIG_IIO_TRIGGERED_BUFFER=y
+CONFIG_MC3230=y
+CONFIG_BMA180=y
+CONFIG_BMC150_ACCEL=y
+CONFIG_KXCJK1013=y

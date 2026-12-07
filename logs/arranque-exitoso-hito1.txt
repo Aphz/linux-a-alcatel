@@ -1,0 +1,235 @@
+
+tered PF_NETLINK/PF_ROUTE protocol family
+DMA: preallocated 256 KiB pool for atomic coherent allocations
+hw-breakpoint: found 5 (+1 reserved) breakpoint and 4 watchpoint registers.
+hw-breakpoint: maximum watchpoint size is 8 bytes.
+Trying to register duplicate clock ID: 19
+kprobes: kprobe jump-optimization is enabled. All kprobes are optimized if possible.
+iommu: Default domain type: Translated
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=52 arg=80000C08; host->error=0x00000002
+NET: Registered PF_INET6 protocol family
+Segment Routing with IPv6
+In-situ OAM (IOAM) with IPv6
+48K
+Booting Linux on physical CPU 0x0
+Linux version 7.3.0-rc5 (pmos@build) (Alpine clang version 23.1.2, LLD 23.1.2) #1-postmarketOS SMP PREEMPT Mon Oct  5 04:23:34 UTC 2026
+CPU: ARMv7 Processor [410fc073] revision 3 (ARMv7), cr=10c5387d
+CPU: div instructions available: patching division code
+CPU: PIPT / VIPT nonaliasing data cache, VIPT aliasing instruction cache
+OF: fdt: Machine model: Alcatel OneTouch Pixi 3 (10) Wi-Fi (8080)
+Memory policy: Data cache writealloc
+OF: reserved mem: 0x80002000..0x80002fff (4 KiB) map non-reusable trustzone-bootinfo@80002000
+OF: reserved mem: 0x83f00000..0x83ffffff (1024 KiB) map non-reusable mtk_ram_console@83f00000
+OF: reserved mem: 0xbe300000..0xbe3fffff (1024 KiB) nomap non-reusable lk_reserved@be300000
+OF: reserved mem: 0xbe400000..0xbfdfffff (26624 KiB) nomap non-reusable framebuffer_memory@be400000
+OF: reserved mem: 0xbfe00000..0xbfffffff (2048 KiB) nomap non-reusable lk_reserved@bfe00000
+Zone ranges:
+  Normal   [mem 0x0000000080000000-0x00000000afffffff]
+  HighMem  [mem 0x00000000b0000000-0x00000000bfdfffff]
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000080000000-0x00000000be2fffff]
+  node   0: [mem 0x00000000be300000-0x00000000bfdfffff]
+Initmem setup node 0 [mem 0x0000000080000000-0x00000000bfdfffff]
+On node 0, zone HighMem: 512 pages in unavailable ranges
+percpu: Embedded 18 pages/cpu s41164 r8192 d24372 u73728
+pcpu-alloc: s41164 r8192 d24372 u73728 alloc=18*4096
+pcpu-alloc: [0] 0 [0] 1 [0] 2 [0] 3 
+Kernel command line: pmos.debug-shell loglevel=3 regulator_ignore_unused console=tty0 console=ttyMT1,921600n1 root=/dev/ram console=tty0 console=ttyGS0,115200 pmos.debug-shell lcm=1-rm68200_txd_wxga_pixi3 fps=5497 vram=27262976 bootprof.pl_t=4175 bootprof.lk_t=2804 printk.disable_uart=1 boot_reason=2 androidboot.bootreason=rtc console=tty0 console=ttyGS0,115200 pd_ignore_unused clk_ignore_unused
+Unknown kernel command line parameters "lcm=1-rm68200_txd_wxga_pixi3 fps=5497 vram=27262976 boot_reason=2", will be passed to user space.
+printk: log buffer data + meta data: 131072 + 409600 = 540672 bytes
+Dentry cache hash table entries: 131072 (order: 7, 524288 bytes, linear)
+Inode-cache hash table entries: 65536 (order: 6, 262144 bytes, linear)
+Built 1 zonelists, mobility grouping on.  Total pages: 261632
+mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=4, Nodes=1
+rcu: Preemptible hierarchical RCU implementation.
+rcu: 	RCU event tracing is enabled.
+	Trampoline variant of Tasks RCU enabled.
+	Tracing variant of Tasks RCU enabled.
+rcu: RCU calculated value of scheduler-enlistment delay is 10 jiffies.
+RCU Tasks: Setting shift to 2 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=4.
+NR_IRQS: 16, nr_irqs: 16, preallocated irqs: 16
+rcu: srcu_init: Setting srcu_struct sizes based on contention.
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+clocksource: timer: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 147020034397 ns
+sched_clock: 32 bits at 13MHz, resolution 76ns, wraps every 165191050201ns
+Console: colour dummy device 80x30
+printk: legacy console [tty0] enabled
+Calibrating delay loop... 2066.02 BogoMIPS (lpj=10330112)
+CPU: Testing write buffer coherency: ok
+pid_max: default: 32768 minimum: 301
+LSM support for eBPF active
+Mount-cache hash table entries: 2048 (order: 1, 8192 bytes, linear)
+Mountpoint-cache hash table entries: 2048 (order: 1, 8192 bytes, linear)
+VFS: Finished mounting rootfs on nullfs
+/cpus/cpu@0 missing clock-frequency property
+/cpus/cpu@1 missing clock-frequency property
+/cpus/cpu@2 missing clock-frequency property
+/cpus/cpu@3 missing clock-frequency property
+CPU0: thread -1, cpu 0, socket 0, mpidr 80000000
+Setting up static identity map for 0x80100000 - 0x80100060
+rcu: Hierarchical SRCU implementation.
+rcu: 	Max phase no-delay instances is 1000.
+smp: Bringing up secondary CPUs ...
+CPU1: thread -1, cpu 1, socket 0, mpidr 80000001
+CPU2: thread -1, cpu 2, socket 0, mpidr 80000002
+CPU3: thread -1, cpu 3, socket 0, mpidr 80000003
+smp: Brought up 1 node, 4 CPUs
+SMP: Total of 4 processors activated (8283.75 BogoMIPS).
+CPU: All CPU(s) started in SVC mode.
+Memory: 976016K/1046528K available (9216K kernel code, 1019K rwdata, 6132K rodata, 1024K init, 258K bss, 66756K reserved, 0K cma-reserved, 232448K highmem)
+devtmpfs: initialized
+VFP support v0.3: implementor 41 architecture 2 part 30 variant 7 rev 3
+posixtimers hash table entries: 2048 (order: 2, 16384 bytes, linear)
+futex hash table entries: 1024 (65536 bytes on 1 NUMA nodes, total 64 KiB, linear).
+NET: Registered PF_NETLINK/PF_ROUTE protocol family
+DMA: preallocated 256 KiB pool for atomic coherent allocations
+hw-breakpoint: found 5 (+1 reserved) breakpoint and 4 watchpoint registers.
+hw-breakpoint: maximum watchpoint size is 8 bytes.
+Trying to register duplicate clock ID: 19
+kprobes: kprobe jump-optimization is enabled. All kprobes are optimized if possible.
+iommu: Default domain type: Translated
+iommu: DMA domain TLB invalidation policy: strict mode
+usbcore: registered new interface driver usbfs
+usbcore: registered new interface driver hub
+usbcore: registered new device driver usb
+clocksource: Switched to clocksource timer
+NET: Registered PF_INET protocol family
+IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
+tcp_listen_portaddr_hash hash table entries: 512 (order: 0, 4096 bytes, linear)
+Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+TCP established hash table entries: 8192 (order: 3, 32768 bytes, linear)
+TCP bind hash table entries: 8192 (order: 5, 131072 bytes, linear)
+TCP: Hash tables configured (established 8192 bind 8192)
+UDP hash table entries: 512 (order: 3, 28672 bytes, linear)
+NET: Registered PF_UNIX/PF_LOCAL protocol family
+Unpacking initramfs...
+workingset: timestamp_bits=30 (anon: 25) max_order=18 bucket_order=0 (anon: 0)
+io scheduler mq-deadline registered
+io scheduler kyber registered
+mediatek-drm mediatek-drm.1.auto: Adding component match for /ovl@14007000
+mediatek-drm mediatek-drm.1.auto: Failed to find disp-mutex node
+simple-framebuffer chosen:framebuffer@be400000: [drm] Registered 1 planes with drm panic
+[drm] Initialized simpledrm 1.0.0 for chosen:framebuffer@be400000 on minor 0
+Console: switching to colour frame buffer device 100x80
+simple-framebuffer chosen:framebuffer@be400000: [drm] fb0: simpledrmdrmfb frame buffer device
+lima 13040000.gpu: gp - mali450 version major 0 minor 0
+lima 13040000.gpu: pp0 - mali450 version major 0 minor 0
+lima 13040000.gpu: pp1 - mali450 version major 0 minor 0
+lima 13040000.gpu: pp2 - mali450 version major 0 minor 0
+lima 13040000.gpu: pp3 - mali450 version major 0 minor 0
+lima 13040000.gpu: l2_cache0 8K, 4-way, 64byte cache line, 128bit external bus
+lima 13040000.gpu: l2_cache1 128K, 4-way, 64byte cache line, 128bit external bus
+lima 13040000.gpu: bus rate = 0
+lima 13040000.gpu: mod rate = 0
+[drm] Initialized lima 1.1.0 for 13040000.gpu on minor 1
+loop: module loaded
+zram: Added device: zram0
+mt6323-efuse: Failed to locate of_node [id: -1]
+mt6323-led: Failed to locate of_node [id: -1]
+mt6323-pwrc: Failed to locate of_node [id: -1]
+usbcore: registered new interface driver cdc_ether
+usbcore: registered new interface driver cdc_ncm
+usbcore: registered new interface driver r8153_ecm
+usb_phy_generic usb_phy_generic.2.auto: dummy supplies not allowed for exclusive requests (id=vbus)
+printk: legacy console [ttyGS0] enabled
+g_cdc gadget.0: HOST MAC aa:74:b9:53:17:de
+g_cdc gadget.0: MAC ae:34:1e:18:a6:d1
+g_cdc gadget.0: CDC Composite Gadget, version: King Kamehameha Day 2008
+g_cdc gadget.0: g_cdc ready
+input: mt6779-keypad as /devices/platform/10011000.kpd/input/input0
+input: mtk-pmic-keys as /devices/platform/1000d000.pwrap/1000d000.pwrap:mt6323/mt6323-keys/input/input1
+mt6397-rtc mt6323-rtc: registered as rtc0
+i2c_dev: i2c /dev entries driver
+mtk-wdt 10007000.watchdog: Watchdog enabled (timeout=31 sec, nowayout=0)
+device-mapper: ioctl: 4.50.0-ioctl (2025-04-28) initialised: dm-devel@lists.linux.dev
+usbcore: registered new interface driver usbhid
+usbhid: USB HID core driver
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=52 arg=00000C00; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=52 arg=80000C08; host->error=0x00000002
+musb_g_ep0_irq 687: SetupEnd came in a wrong ep0stage setup
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=8 arg=000001AA; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+NET: Registered PF_INET6 protocol family
+Segment Routing with IPv6
+In-situ OAM (IOAM) with IPv6
+NET: Registered PF_PACKET protocol family
+ThumbEE CPU extension supported.
+Registering SWP/SWPB emulation handler
+clk: Not disabling unused clocks
+PM: genpd: Not disabling unused power domains
+Freeing initrd memory: 10048K
+Freeing unused kernel image (initmem) memory: 1024K
+Run /init as init process
+  with arguments:
+    /init
+  with environment:
+    HOME=/
+    TERM=linux
+    lcm=1-rm68200_txd_wxga_pixi3
+    fps=5497
+    vram=27262976
+    boot_reason=2
+syslogd started: BusyBox v1.38.0
+[pmOS-rd]:   ❬❬ PMOS STAGE 1 ❭❭
+[pmOS-rd]: initramfs version: 3.12.9-r0
+[pmOS-rd]:   ❬❬ PMOS STAGE 2 ❭❭
+mmc0: Card stuck being busy! __mmc_poll_for_busy
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=52 arg=00000C00; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=52 arg=80000C08; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=8 arg=000001AA; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+[pmOS-rd]:   Setting up USB gadget through configfs
+UDC core: g1: couldn't find an available UDC or it's busy
+[pmOS-rd]: ash: write error: Resource busy
+[pmOS-rd]:   Couldn't write new UDC
+[pmOS-rd]: Entering debug shell
+[pmOS-rd]: mount: mounting none on /sys/kernel/debug failed: No such file or directory
+[pmOS-rd]: /usr/bin/buffyboard
+mmc0: Card stuck being busy! __mmc_poll_for_busy
+[pmOS-rd]: Ignoring invalid config file /usr/share/buffyboard/buffyboard.conf
+[pmOS-rd]: Ignoring invalid config file /etc/buffyboard.conf
+UDC core: g1: couldn't find an available UDC or it's busy
+[pmOS-rd]: ash: write error: Resource busy
+[pmOS-rd]:   Couldn't write new UDC
+input: buffyboard as /devices/virtual/input/input2
+telnetd[154]: bind: Address not available
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=52 arg=00000C00; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=52 arg=80000C08; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=8 arg=000001AA; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+mmc0: Card stuck being busy! __mmc_poll_for_busy
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=52 arg=00000C00; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=52 arg=80000C08; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=8 arg=000001AA; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=5 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+mtk-msdc 11230000.mmc: msdc_track_cmd_data: cmd=55 arg=00000000; host->error=0x00000002
+mmc0: Card stuck being busy! __mmc_poll_for_busy
