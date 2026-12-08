@@ -90,10 +90,27 @@ Resultado, verificado por red:
 - la eMMC no aparece en el log;
 - nada toca el DSI (`card0` es simplefb, pasivo).
 
+## 8 dic — táctil, cargador y acelerómetro
+
+En la segunda unidad, con Linux corriendo, mandamos por la red `i2c-tools` y `devmem2` de Alpine al initramfs, y miramos sin escribir nada:
+
+- El cargador respondía en `0x6a` y el acelerómetro en `0x18`. El acelerómetro dio ID `0xF8`: es un BMA222E. El MC3XXX que nombra Android no está.
+- El táctil no respondía en `0x5d`.
+
+El pin de interrupción lo encontramos en Android, tocando la pantalla mientras leíamos los GPIO. El de reset salió comparando Android con Linux: era el único de los candidatos que el bootloader dejaba en bajo. Al subirlo, el Goodix apareció.
+
+Con eso escribimos tres nodos en el device tree seguro. Para el cargador pusimos los mismos valores que el chip ya tenía. Resultado en Linux:
+
+- un Goodix GT9271 que entrega eventos con coordenadas;
+- el bq24158 cargando con valores idénticos a los de antes;
+- el BMA222E marcando −9,8 m/s² en el eje z, con la tablet acostada.
+
+Ninguno de los tres toca la pantalla.
+
 ## Lo que queda
 
-- Describir en el device tree el táctil, el cargador y los acelerómetros con sus GPIO e IRQ reales. Los drivers ya están incrustados; falta que el kernel sepa dónde buscarlos. Ninguno toca la pantalla.
-- Leer los tiempos reales del panel (registros DSI en `0x1400c000` con Android corriendo, o el `lk.bin` de fábrica) y su pin de reset.
+- Leer los tiempos reales del panel (registros DSI en `0x1400c000` con Android corriendo, o el `lk.bin` de fábrica). El pin de reset ya se conoce: GPIO 83.
 - Un driver PWM propio para la luz de fondo.
 - La eMMC en mainline; mientras tanto, el rootfs irá en una microSD.
 - Wi-Fi y Bluetooth internos (MT6627): no hay driver mainline, así que la alternativa es un adaptador USB.
+- Radios (fase 3): un Wi-Fi USB para conectarse y otro en modo monitor a la vez (MT7612U, MT7601U o AR9271), la ESP32-C6 por USB como sonda de 2,4 GHz, BLE y Zigbee, LoRa 915 MHz y un RTL-SDR. Necesita los drivers como módulos y el rootfs en microSD.

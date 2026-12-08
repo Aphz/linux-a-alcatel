@@ -14,10 +14,10 @@ Linux arranca desde la partición *recovery*. Android queda intacto en `boot`, a
 ## Estado
 
 <p align="center">
-  <img src="docs/img/estado.svg" alt="Tablero de estado: 7 piezas funcionan, 1 pendiente, 4 no" width="100%">
+  <img src="docs/img/estado.svg" alt="Tablero de estado: 8 frentes funcionan y 4 no" width="100%">
 </p>
 
-En corto: arranca, tiene red por USB y consola, y reconoce dongles USB-serie y cámaras USB. Falta describir en el device tree el táctil, el cargador y los acelerómetros, y la pantalla todavía no se puede manejar sin riesgo. Probado en dos unidades del modelo 8080 con el mismo firmware (`LRX21M.vE6G-0`).
+En corto: arranca, tiene red por USB y consola, reconoce dongles USB-serie y cámaras USB, y ya funcionan el táctil, el cargador y el acelerómetro. Lo que falta es la pantalla, que todavía no se puede manejar sin riesgo. Probado en dos unidades del modelo 8080 con el mismo firmware (`LRX21M.vE6G-0`).
 
 ## Documentación
 
