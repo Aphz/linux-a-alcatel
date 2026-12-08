@@ -1,7 +1,6 @@
 # Reference: <https://postmarketos.org/vendorkernel>
 # Kernel config based on: arch/arm/configs/ford_defconfig
 # Kernel base: fork SED4906/linux-custom (https://github.com/SED4906/linux-custom)
-maintainer="Aphz"
 pkgname=linux-cyberdeck
 pkgver=7.3_git20260928
 pkgrel=3
