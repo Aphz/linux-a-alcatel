@@ -277,7 +277,6 @@
 
 	i2c1: i2c@11008000 {
 		status = "okay";
-		/* 8080: Goodix GT9xx en 0x5d, TI bq24158 en 0x6a (fase 2) */
 		compatible = "mediatek,mt8127-i2c";
 		reg = <0 0x11008000 0 0x70>, <0 0x11000280 0 0x80>;
 		interrupts = <GIC_SPI 45 IRQ_TYPE_LEVEL_LOW>;
@@ -287,6 +286,32 @@
 
 		#address-cells = <1>;
 		#size-cells = <0>;
+
+		/* Pines medidos en vivo: INT = GPIO30 (EINT8, cambia solo al tocar), RST = GPIO25
+		 * (el único que LK deja en bajo; al subirlo el chip aparece en el bus). */
+		touchscreen@5d {
+			compatible = "goodix,gt911";
+			reg = <0x5d>;
+			interrupt-parent = <&pio>;
+			interrupts = <8 IRQ_TYPE_EDGE_FALLING>;
+			irq-gpios = <&pio 30 GPIO_ACTIVE_HIGH>;
+			reset-gpios = <&pio 25 GPIO_ACTIVE_HIGH>;
+		};
+
+		/* Valores = los registros que el chip ya tiene (leídos con i2cget): reg1 0x78,
+		 * reg2 0xaa, reg4 0x1a. resistor-sense 68 elegido para que el driver escriba los
+		 * mismos códigos (carga 1, término 2), sea cual sea la resistencia real. Tope del
+		 * propio chip (reg6): 4,36 V. */
+		charger@6a {
+			compatible = "ti,bq24158";
+			reg = <0x6a>;
+			ti,current-limit = <500>;
+			ti,weak-battery-voltage = <3700>;
+			ti,battery-regulation-voltage = <4340>;
+			ti,charge-current = <650>;
+			ti,termination-current = <150>;
+			ti,resistor-sense = <68>;
+		};
 	};
 
 	i2c2: i2c@11009000 {
@@ -300,6 +325,12 @@
 
 		#address-cells = <1>;
 		#size-cells = <0>;
+
+		/* Chip ID 0xF8 leído en vivo = BMA222E. El MC3XXX (0x4c) de Android no está montado. */
+		accelerometer@18 {
+			compatible = "bosch,bma222e";
+			reg = <0x18>;
+		};
 
 		tmp103@70 {
 			status = "disabled";

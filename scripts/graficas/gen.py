@@ -215,12 +215,13 @@ def estado():
         ("watchdog", "Watchdog MTK (31 s) frenado por el gancho", "El gancho 50-cyberdeck escribe V en /dev/watchdog (magic-close)", "ok"),
         ("usb", "USB-serie, ACM y cámara USB (UVC)", "cp210x, ch341, ftdi, pl2303, ACM y UVC incluidos en el kernel", "ok"),
         ("gpu", "GPU Mali-450 (lima)", "El driver lima inicializa; sin pantalla todavía no hay dónde usarla", "ok"),
-        ("touch", "Táctil Goodix, cargador bq24158 y acelerómetros", "Los drivers están en el kernel; falta declarar los nodos en el DTS", "pend"),
+        ("touch", "Táctil Goodix GT9271, cargador bq24158 y acelerómetro BMA222E", "Nodos en el DTS con pines medidos en vivo; eventos táctiles, carga y gravedad verificados", "ok"),
         ("display", "Pantalla DSI y panel Raydium RM68200", "Faltan los timings reales; una variante experimental dañó la imagen", "no"),
         ("backlight", "Retroiluminación", "Sin driver PWM: no existe /sys/class/backlight", "no"),
         ("emmc", "eMMC interna", "msdc0 no inicializa en mainline (card stuck being busy)", "no"),
         ("wifi", "Wi-Fi y Bluetooth internos (MT6627)", "El combo MT6627 no tiene driver mainline", "no"),
     ]
+    n = {k: sum(1 for r in rows if r[3] == k) for k in ("ok", "pend", "no")}
     # alto
     y0 = 248; RH = 56; G = 8; GG = 24
     y = y0; pos = []
@@ -232,18 +233,20 @@ def estado():
     end = y - G
     H = end + 72
     s = head(W, H, "Estado del port",
-             "Tablero de estado de Linux 7.3 mainline en la Alcatel Pixi 3 (10) 8080: 7 frentes funcionan, "
-             "1 está pendiente y 4 no funcionan. Cada fila tiene un ícono, el nombre, el detalle y su estado.")
+             f"Tablero de estado de Linux 7.3 mainline en la Alcatel Pixi 3 (10) 8080: {n['ok']} frentes funcionan, "
+             f"{n['pend']} pendientes y {n['no']} no funcionan. Cada fila tiene un ícono, el nombre, el detalle y su estado.")
     s += sheet_header(W, "Estado del port", "Qué funciona hoy en la Alcatel Pixi 3 (10) 8080 con Linux 7.3 mainline",
                       "hoja 1/4 · estado")
     # resumen: una sola barra apilada
     s += T(48, 148, "12 frentes revisados", 15, TXT, weight=500)
     s += T(1052, 148, "corte: diciembre 2026", 13, TXT3, mono=True, anchor="end")
-    total = 1004 - 8
-    w1 = round(total * 7 / 12); w2 = round(total * 1 / 12); w3 = total - w1 - w2
-    x1 = 48; x2 = x1 + w1 + 4; x3 = x2 + w2 + 4
-    for xx, ww, col in ((x1, w1, GREEN), (x2, w2, AMBER), (x3, w3, RED)):
-        s += f'<rect x="{xx}" y="164" width="{ww}" height="16" fill="{col}" opacity="0.85"/>'
+    segs = [(k, col) for k, col in (("ok", GREEN), ("pend", AMBER), ("no", RED)) if n[k]]
+    total = 1004 - 4 * (len(segs) - 1)
+    x = 48; xs = {}
+    for k, col in segs:
+        ww = round(total * n[k] / len(rows)); xs[k] = x
+        s += f'<rect x="{x}" y="164" width="{ww}" height="16" fill="{col}" opacity="0.85"/>'
+        x += ww + 4
     def lab(x, n, word, anchor=None):
         ww = est(word, 14, True)
         if anchor == "end":
@@ -253,7 +256,9 @@ def estado():
         o = T(x, 216, n, 28, TXT, mono=True, weight=500)
         o += T(x + 26, 216, word, 14, TXT2, mono=True)
         return o
-    s += lab(x1, "7", "funcionan") + lab(x2, "1", "pendiente") + lab(1052, "4", "no funcionan", "end")
+    if n["ok"]: s += lab(xs["ok"], str(n["ok"]), "funcionan")
+    if n["pend"]: s += lab(xs["pend"], str(n["pend"]), "pendientes" if n["pend"] > 1 else "pendiente")
+    if n["no"]: s += lab(1052, str(n["no"]), "no funcionan", "end")
     # filas
     for (ic, name, det, st), y in zip(rows, pos):
         s += bevel(48, y, 1004, RH, 8)
@@ -454,9 +459,9 @@ def particiones():
 def hardware():
     W, H = 1100, 680
     left = [("Panel", "Raydium RM68200", "MIPI-DSI", "no"),
-            ("Táctil", "Goodix GT9xx", "i2c-1 · 0x5d", "pend"),
-            ("Cargador", "TI bq24158", "i2c-1 · 0x6a", "pend"),
-            ("Acelerómetros", "MC3230 / BMA2xx", "i2c-2", "pend"),
+            ("Táctil", "Goodix GT9271", "i2c-1 · 0x5d · INT 30, RST 25", "ok"),
+            ("Cargador", "TI bq24158", "i2c-1 · 0x6a", "ok"),
+            ("Acelerómetro", "Bosch BMA222E", "i2c-2 · 0x18", "ok"),
             ("PMIC", "MT6323", "pwrap · teclas, RTC, auxadc", "ok")]
     right = [("USB OTG", "MUSB", "gadget ECM + ACM", "ok"),
              ("GPU", "Mali-450", "lima", "ok"),
@@ -465,8 +470,8 @@ def hardware():
              ("Wi-Fi/BT/FM/GPS", "MT6627", "sin driver mainline", "no")]
     s = head(W, H, "Mapa de hardware",
              "Diagrama de bloques: el SoC MediaTek MT8127 (4× Cortex-A7, 1 GB) al centro y diez periféricos "
-             "conectados. Funcionan: USB OTG MUSB, GPU Mali-450 con lima, PMIC MT6323 y watchdog TOPRGU. "
-             "Pendientes: táctil Goodix GT9xx, cargador TI bq24158 y acelerómetros MC3230/BMA2xx. No funcionan: "
+             "conectados. Funcionan: táctil Goodix GT9271, cargador TI bq24158, acelerómetro BMA222E, "
+             "USB OTG MUSB, GPU Mali-450 con lima, PMIC MT6323 y watchdog TOPRGU. No funcionan: "
              "panel Raydium RM68200 por MIPI-DSI, eMMC (msdc0) y el combo Wi-Fi/BT/FM/GPS MT6627.")
     s += sheet_header(W, "Mapa de hardware", "Periféricos de la 8080 alrededor del SoC, con su bus y su estado en Linux 7.3",
                       "hoja 4/4 · hardware")
@@ -518,7 +523,8 @@ def hardware():
     # leyenda
     s += f'<path d="M48 604H1052" stroke="{LINE}" stroke-width="1"/>'
     lx = 48
-    for st, n in (("ok", 4), ("pend", 3), ("no", 3)):
+    cnt = {k: sum(1 for c in left + right if c[3] == k) for k in ("ok", "pend", "no")}
+    for st, n in ((k, v) for k, v in cnt.items() if v):
         col, word = ST[st]
         s += f'<rect x="{lx}" y="626" width="8" height="8" fill="{col}"/>'
         txt = f"{word} · {n}"

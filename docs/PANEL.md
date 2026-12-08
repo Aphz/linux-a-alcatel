@@ -28,7 +28,7 @@ La lección: **el panel solo se vuelve a manejar con sus datos reales**, nunca c
 
 ## Lo que falta para hacerlo bien
 
-- El **pin de reset** del panel.
+- ~~El pin de reset del panel~~: es el **GPIO 83** (`LCM_RST`), medido en vivo.
 - Los **lanes, el reloj y los tiempos reales** del DSI. Se pueden leer de los registros del controlador DSI (`0x1400c000`) con Android de fábrica corriendo, porque Android maneja bien el panel.
 - La **secuencia de encendido (DCS)** del módulo `rm68200_txd_wxga_pixi3`, que está en el `lk.bin` de fábrica.
 - Un driver **PWM de la luz de fondo** (`disp-pwm`).

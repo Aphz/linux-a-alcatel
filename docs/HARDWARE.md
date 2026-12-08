@@ -11,9 +11,9 @@ Firmware de fábrica de las unidades medidas: `LRX21M.vE6G-0` (Android 5.0.1, co
 | SoC | MediaTek MT8127: 4 × Cortex-A7 (ARMv7), ~967 MB de RAM visibles para Linux |
 | PMIC | MT6323, por pwrap (teclas, RTC, auxadc) |
 | Panel | Raydium RM68200, MIPI-DSI, 800×1280. Módulo TXD: `lcm=1-rm68200_txd_wxga_pixi3`. Ver [PANEL.md](PANEL.md) |
-| Táctil | Goodix GT9xx en i2c-1, dirección `0x5d` (con el driver `gt9xx` de fábrica). Hay un FocalTech `fts` en `0x38` registrado pero sin enlazar |
+| Táctil | Goodix **GT9271** (firmware 1040) en i2c-1, `0x5d`. INT = GPIO 30 (EINT8), reset = GPIO 25. Android registra además un FocalTech `fts` en `0x38` que no está montado |
 | Cargador | TI bq24158 en i2c-1, `0x6a` (familia `bq2415x`) |
-| Acelerómetros | MC3XXX (`0x4c`) y bma2xx (`0x18`) en i2c-2 |
+| Acelerómetro | Bosch **BMA222E** en i2c-2, `0x18` (chip ID `0xF8`). Android registra un MC3XXX en `0x4c` que no está montado |
 | Wi-Fi, Bluetooth, FM y GPS | Combo MT6627, sin driver mainline |
 | GPU | Mali-450 (`lima` inicializa en mainline) |
 | USB | MUSB OTG (`USB_MUSB_MEDIATEK`); en Linux trabaja como gadget (ECM + ACM) |
@@ -23,9 +23,18 @@ Firmware de fábrica de las unidades medidas: `LRX21M.vE6G-0` (Android 5.0.1, co
 
 | | Detalle |
 |---|---|
-| Funciona | Arranque, initramfs y shell, serie USB, red USB, watchdog controlado, USB-serie (cp210x, ch341, ftdi, pl2303, option), `cdc_acm`, cámara USB (`uvcvideo`), GPU `lima` |
-| Falta poco | Táctil, cargador y acelerómetros: el driver está incrustado en el kernel, pero el device tree todavía no los describe con sus GPIO e IRQ reales, así que el kernel no los busca |
+| Funciona | Arranque, initramfs y shell, serie USB, red USB, watchdog controlado, USB-serie (cp210x, ch341, ftdi, pl2303, option), `cdc_acm`, cámara USB (`uvcvideo`), GPU `lima`, táctil Goodix, cargador bq24158 y acelerómetro BMA222E |
 | No funciona | Pantalla y luz de fondo ([PANEL.md](PANEL.md)), eMMC, Wi-Fi y Bluetooth internos |
+
+## Cómo se encontraron los pines
+
+Nada de esto venía en una hoja de datos. Salió midiendo en la tablet:
+
+- **INT del táctil (GPIO 30):** con Android corriendo se leyó `/sys/class/misc/mtgpio/pin` cinco veces por segundo mientras alguien tocaba la pantalla. El GPIO 30 cambiaba con cada toque y quedaba quieto sin tocar. Al apagar la pantalla, el driver lo pasa a salida en bajo para dormir el chip.
+- **Reset del táctil (GPIO 25):** al apagar la pantalla bajan los GPIO 25, 26, 27 y 83. En Linux, el bootloader deja 26, 27 y 83 en alto pero el 25 en bajo, y por eso el táctil no respondía. Al subirlo con `devmem2` el chip apareció en el bus.
+- **Cargador:** sus registros se leyeron con `i2cget` y el device tree reescribe exactamente esos valores (4,34 V de carga, 500 mA de entrada). `ti,resistor-sense` vale 68 para que el driver escriba los mismos códigos de corriente que ya tiene el chip.
+- **Acelerómetro:** el registro de ID devolvió `0xF8`, que corresponde al BMA222E.
+- **Reset del panel:** el GPIO 83 es `LCM_RST`. Todavía no se usa (ver [PANEL.md](PANEL.md)).
 
 ## Memoria
 
