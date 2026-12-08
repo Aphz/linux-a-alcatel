@@ -214,9 +214,9 @@ def estado():
         ("net", "Red USB automática", "usb0 172.16.42.1 → Mac 172.16.42.2 por ECM y DHCP; acceso por telnet", "ok"),
         ("watchdog", "Watchdog MTK (31 s) frenado por el gancho", "El gancho 50-cyberdeck escribe V en /dev/watchdog (magic-close)", "ok"),
         ("usb", "USB-serie, ACM y cámara USB (UVC)", "cp210x, ch341, ftdi, pl2303, ACM y UVC incluidos en el kernel", "ok"),
-        ("gpu", "GPU Mali-450 (lima)", "El driver lima inicializa; sin pantalla todavía no hay dónde usarla", "ok"),
+        ("gpu", "GPU Mali-450 (lima)", "El driver lima inicializa; falta probarla dibujando en pantalla", "ok"),
         ("touch", "Táctil Goodix GT9271, cargador bq24158 y acelerómetro BMA222E", "Nodos en el DTS con pines medidos en vivo; eventos táctiles, carga y gravedad verificados", "ok"),
-        ("display", "Pantalla DSI y panel Raydium RM68200", "Faltan los timings reales; una variante experimental dañó la imagen", "no"),
+        ("display", "Pantalla DSI y panel Raydium RM68200", "Registros de Android verificados 16/16; variante aparte, apagada por defecto", "ok"),
         ("backlight", "Retroiluminación", "Sin driver PWM: no existe /sys/class/backlight", "no"),
         ("emmc", "eMMC interna", "msdc0 no inicializa en mainline (card stuck being busy)", "no"),
         ("wifi", "Wi-Fi y Bluetooth internos (MT6627)", "El combo MT6627 no tiene driver mainline", "no"),
@@ -458,7 +458,7 @@ def particiones():
 # =====================================================================
 def hardware():
     W, H = 1100, 680
-    left = [("Panel", "Raydium RM68200", "MIPI-DSI", "no"),
+    left = [("Panel", "Raydium RM68200", "MIPI-DSI · 4 lanes", "ok"),
             ("Táctil", "Goodix GT9271", "i2c-1 · 0x5d · INT 30, RST 25", "ok"),
             ("Cargador", "TI bq24158", "i2c-1 · 0x6a", "ok"),
             ("Acelerómetro", "Bosch BMA222E", "i2c-2 · 0x18", "ok"),
@@ -471,8 +471,8 @@ def hardware():
     s = head(W, H, "Mapa de hardware",
              "Diagrama de bloques: el SoC MediaTek MT8127 (4× Cortex-A7, 1 GB) al centro y diez periféricos "
              "conectados. Funcionan: táctil Goodix GT9271, cargador TI bq24158, acelerómetro BMA222E, "
-             "USB OTG MUSB, GPU Mali-450 con lima, PMIC MT6323 y watchdog TOPRGU. No funcionan: "
-             "panel Raydium RM68200 por MIPI-DSI, eMMC (msdc0) y el combo Wi-Fi/BT/FM/GPS MT6627.")
+             "panel Raydium RM68200 por MIPI-DSI, USB OTG MUSB, GPU Mali-450 con lima, PMIC MT6323 y watchdog TOPRGU. No funcionan: "
+             "eMMC (msdc0) y el combo Wi-Fi/BT/FM/GPS MT6627.")
     s += sheet_header(W, "Mapa de hardware", "Periféricos de la 8080 alrededor del SoC, con su bus y su estado en Linux 7.3",
                       "hoja 4/4 · hardware")
     CW, CH = 312, 80

@@ -3,7 +3,7 @@
 # Kernel base: fork SED4906/linux-custom (https://github.com/SED4906/linux-custom)
 pkgname=linux-cyberdeck
 pkgver=7.3_git20260928
-pkgrel=3
+pkgrel=5
 _commit="410e9d2f504f3babac717a2b7014aa54390995d6"
 pkgdesc="Cyberdeck Alcatel 8080 kernel (fork SED4906 + drivers del deck)"
 arch="armv7"
@@ -37,9 +37,11 @@ makedepends="
 source="$pkgname-$_commit.tar.gz::https://github.com/SED4906/linux-custom/archive/$_commit.tar.gz
 	config-${pkgname#linux-}.$arch
 	mt8127-alcatel-8080.dts
+	panel-pixi3-android.diff
+	goodix-no-borrar-soltado.patch
 "
 builddir="$srcdir/linux-custom-$_commit"
-_panel_experimental=0   # ver prepare(): NO activar sin los timings reales del panel
+_panel_experimental=0   # ver prepare(): 1 = manejar el panel con los registros de Android
 
 # Used internally by pmbootstrap. Don't touch.
 # TODO: Remove once minimum default pmbootstrap version supports
@@ -53,18 +55,14 @@ prepare() {
 	cp "$srcdir"/mt8127-alcatel-8080.dts arch/arm/boot/dts/mediatek/
 	grep -q "mt8127-alcatel-8080.dtb" arch/arm/boot/dts/mediatek/Makefile \
 		|| echo "dtb-y += mt8127-alcatel-8080.dtb" >> arch/arm/boot/dts/mediatek/Makefile
-	# --- EXPERIMENTAL, DESACTIVADO POR DEFECTO ---------------------------------------------
-	# Parche del driver del panel RM68200 (modo 800x1280 a 60 MHz ESTIMADO + salto de la init
-	# DCS). Con el DTS "panel-EXPERIMENTAL" manejó el panel con timings incorrectos y dejó una
-	# línea vertical persistente en la pantalla (probable retención del LCD). NO activar sin los
-	# timings reales del panel leídos del firmware de fábrica. Para activarlo: poner
-	# _panel_experimental=1 y reemplazar mt8127-alcatel-8080.dts por la variante EXPERIMENTAL.
+	# --- PANEL, DESACTIVADO POR DEFECTO ----------------------------------------------------
+	# panel-pixi3-android.diff: el RM68200 con 4 lanes, 800x1280 a 74,667 MHz, y mtk_dsi
+	# escribiendo los registros DSI tal cual los deja Android (leídos de una unidad real).
+	# Probado el 8 dic: los 16 registros comparados son iguales a los de Android. Para activarlo:
+	# _panel_experimental=1 y reemplazar mt8127-alcatel-8080.dts por la variante panel-EXPERIMENTAL.
+	# No lo mezcles con otros modos: el 7 dic unos timings estimados dejaron una línea en el panel.
 	if [ "$_panel_experimental" = 1 ]; then
-		_p=drivers/gpu/drm/panel/panel-raydium-rm68200.c
-		sed -i -e "s/\.clock = 54000,/.clock = 60000,/" \
-		       -e "s/\.hdisplay = 720,/.hdisplay = 800,/" \
-		       -e "s/720 + 48/800 + 48/g" "$_p"
-		perl -0pi -e "s/\trm68200_init_sequence\(ctx\);.*?\n\treturn 0;\n\}/\t\/* Cyberdeck: LK ya inicio el panel; no reenviar DCS (timeout) *\/\n\treturn 0;\n}/s" "$_p"
+		patch -p1 -i "$srcdir"/panel-pixi3-android.diff
 	fi
 
 	cp "$srcdir"/config-"${pkgname#linux-}"."$arch" .config
@@ -96,6 +94,8 @@ package() {
 
 sha512sums="
 0fd7e49552e96aa651e555af9030205a38160eca3d56784daef2f06c777587edc66d220b09ab49f9c9bdf89e937a0adf62af2a244390fdfd8df7d6431fae37ba  linux-cyberdeck-410e9d2f504f3babac717a2b7014aa54390995d6.tar.gz
-3e9f50d4fde91bc64859d9edfaee14d6a77184c55f4d7e1ce85f1000084f74a2e0e7b1cbe5b1c3c63ef1f0bde3c553b7956337429f84c30fd971232a6856fdf0  config-cyberdeck.armv7
+08810662ec8f3cc9a2edb1a8d9b8a72d650b3dda565ede69ad9c1d3465325627c5d97faeb660542ba1d19a99ec984d1e738712b44e0c13b36b23803857797179  config-cyberdeck.armv7
 78f2e20f7d269237533a4e9f578655ec366f3294547584412203216e70d5fc3edfb352960de69944a7c3893628cd7cdfb9917925992ce3c85ac6062dc0c97c97  mt8127-alcatel-8080.dts
+11cda80f561ce5763d69fd25909bc69742092a5394623efe557a7d0bce58de72a47ccc8e7592b91c500b987e523eed2b373d1761b48533a25e2b20aa43e43ff4  panel-pixi3-android.diff
+94f38f1e8e2192e526d97a9a0b65b4af29e0a3579b5451c45c969571266edeea8be3f1255e54f1244f88a9207590e6f82224ffe22bd54f6eb43cf700fefa699f  goodix-no-borrar-soltado.patch
 "
