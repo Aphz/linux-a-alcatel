@@ -114,3 +114,12 @@ Ninguno de los tres toca la pantalla.
 - La eMMC en mainline; mientras tanto, el rootfs irá en una microSD.
 - Wi-Fi y Bluetooth internos (MT6627): no hay driver mainline, así que la alternativa es un adaptador USB.
 - Radios (fase 3): un Wi-Fi USB para conectarse y otro en modo monitor a la vez (MT7612U, MT7601U o AR9271), la ESP32-C6 por USB como sonda de 2,4 GHz, BLE y Zigbee, LoRa 915 MHz y un RTL-SDR. Necesita los drivers como módulos y el rootfs en microSD.
+
+## 8 dic — la pantalla, ahora con los datos de Android
+
+Con Android de fábrica y root, leímos los registros del DSI y del PLL. Las dos unidades tienen el mismo panel (`lcm=1-rm68200_txd_wxga_pixi3`). El panel usa **4 lanes**; el driver de mainline declaraba 2.
+
+Simulamos en el computador lo que escribiría mainline: la fórmula genérica no llega exacto. En vez de buscar un modo que se acerque, el parche escribe los valores de Android tal cual, solo en esta máquina.
+
+La primera prueba fue en la unidad que ya tenía la línea. Se vio la terminal, y los 16 registros leídos en vivo calzaron con Android. Un detalle: al apagar la pantalla, el panel se fue a dormir y no despertó, porque el parche se saltaba también los comandos para despertarlo. Corregido: ahora solo se salta la secuencia de fábrica. Apagar y encender la pantalla ya funciona. Detalle completo en [PANEL.md](PANEL.md).
+

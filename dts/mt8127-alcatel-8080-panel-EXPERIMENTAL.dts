@@ -2,11 +2,10 @@
 /*
  * Alcatel OneTouch Pixi 3 (10) Wi-Fi, modelo 8080 (MT8127 + MT6323).
  * Basado en mt8127-amazon-ford.dts (SED4906/linux-custom @410e9d2f).
- * *** EXPERIMENTAL — NO USAR SIN LOS TIMINGS REALES DEL PANEL ***
- * Activa la tubería DSI (ovl/rdma/color/dsi/mipi_tx) y el panel Raydium RM68200.
- * Combinada con el parche del driver (modo 800x1280 a 60 MHz ESTIMADO y salto de la
- * init DCS) manejó el panel con timings incorrectos y dejó una línea vertical
- * persistente en la pantalla (probable retención del LCD). Ver README.md y docs/BITACORA.md.
+ * Variante PANEL: activa la tubería DSI (ovl/rdma/color/dsi/mipi_tx) y el panel Raydium RM68200.
+ * Úsala SOLO con pmaports/linux-cyberdeck/panel-pixi3-android.diff (_panel_experimental=1), que
+ * deja los registros DSI iguales a los de Android. Con timings estimados (7 dic) dejó una línea
+ * persistente en el panel. Aún no trae táctil, cargador ni acelerómetro. Ver docs/PANEL.md.
  * Datos medidos en una unidad real (2026-12-06): fb 0xBE400000 800x1280x32 stride 3200.
  */
 /dts-v1/;

@@ -1,7 +1,7 @@
 # La pantalla: lo que se intentó y lo que falta
 
-> [!CAUTION]
-> El device tree `dts/mt8127-alcatel-8080-panel-EXPERIMENTAL.dts` y el parche del panel en el `APKBUILD` (`_panel_experimental=1`) manejaron la pantalla con timings **estimados**, y la unidad de pruebas quedó con una línea vertical persistente. No los uses hasta tener los datos reales del panel.
+> [!IMPORTANT]
+> Desde el 8 dic Linux maneja el panel con **los mismos registros que deja Android**, verificados uno a uno en la tablet. Va apagado por defecto: hay que activar `_panel_experimental=1` y usar `dts/mt8127-alcatel-8080-panel-EXPERIMENTAL.dts`. El 7 dic, con timings estimados, la unidad de pruebas quedó con una línea vertical; no vuelvas a usar valores que no salgan de la tablet.
 
 ## El panel
 
@@ -26,11 +26,34 @@ Lo más probable es retención en el LCD: carga que queda atrapada en las celdas
 
 La lección: **el panel solo se vuelve a manejar con sus datos reales**, nunca con valores estimados.
 
-## Lo que falta para hacerlo bien
+## 8 dic: con los registros de Android
 
-- ~~El pin de reset del panel~~: es el **GPIO 83** (`LCM_RST`), medido en vivo.
-- Los **lanes, el reloj y los tiempos reales** del DSI. Se pueden leer de los registros del controlador DSI (`0x1400c000`) con Android de fábrica corriendo, porque Android maneja bien el panel.
-- La **secuencia de encendido (DCS)** del módulo `rm68200_txd_wxga_pixi3`, que está en el `lk.bin` de fábrica.
-- Un driver **PWM de la luz de fondo** (`disp-pwm`).
+Con Android de fábrica corriendo y root, se leyeron los registros del DSI (`0x1400c000`) y del PLL MIPI (`0x10010000`):
 
-Con eso se puede escribir un modo y una secuencia propios para este panel, en lugar de adaptar los de otro.
+| Registro | Android | Qué significa |
+|---|---|---|
+| `TXRX_CTRL` | `0x0001003c` | **4 lanes**, reloj no continuo |
+| `MODE_CTRL` | `3` | video en ráfaga (burst) |
+| `PSCTRL` | `0x00030960` | RGB888, 2400 bytes por línea |
+| `VSA/VBP/VFP/VACT` | 4 / 8 / 8 / 1280 | tiempos verticales |
+| `HSA/HBP/HFP_WC` | 0 / 400 / 60 | tiempos horizontales, en bytes |
+| `TIMECON0..3` | `0f080404 18140610 0f160000 00081803` | tiempos de la capa física |
+| `PLL_CON2` | `0x44ec4ec4` | 448 Mbps por lane |
+
+El driver `panel-raydium-rm68200` de mainline declara **2 lanes**. Esa es la causa más probable de la línea del 7 dic.
+
+`scripts/modo_panel.py` simula lo que escribiría mainline y lo compara con esa tabla. Ningún modo da HBP 400 y HFP 60 exactos con la fórmula genérica de `mtk_dsi` (quedan a 1–2 bytes), y los `TIMECON` salen distintos. Por eso el parche `pmaports/linux-cyberdeck/panel-pixi3-android.diff` no busca acercarse:
+
+- en el panel: 4 lanes, 800×1280, reloj de 74 667 kHz y porches verticales 8/4/8;
+- se salta la secuencia de fábrica (la carga el bootloader), pero conserva despertar y encender el panel;
+- en `mtk_dsi`, solo si la máquina es `alcatel,8080`: escribe `HSA/HBP/HFP_WC` y `TIMECON0..3` tal cual Android.
+
+El PLL queda en `0x44ec62ef`, 4,5 ppm sobre Android, bajo la tolerancia del cristal. El *spread spectrum* del PLL queda apagado.
+
+**Resultado en la unidad de pruebas:** se ve la terminal. `scripts/verificar_panel.py` leyó en vivo los 16 registros y todos calzan. Si alguno no calza, apaga la salida al tiro. Apagar y encender la pantalla (`fb0/blank`) funciona: el panel recibe sus comandos DCS sin error.
+
+## Lo que falta
+
+- Juntar esta variante con la segura, para tener pantalla junto con el táctil, el cargador y el acelerómetro.
+- Un driver **PWM de la luz de fondo** (`disp-pwm`). Hoy queda como la deja el bootloader.
+- Probar varias horas encendida antes de declararla estable.

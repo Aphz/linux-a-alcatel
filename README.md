@@ -9,7 +9,7 @@ Linux de verdad en una tablet que quedó pegada en Android 5. Este repo es un po
 Linux arranca desde la partición *recovery*. Android queda intacto en `boot`, así que si algo sale mal la tablet sigue partiendo como siempre.
 
 > [!WARNING]
-> **No uses la variante `panel-EXPERIMENTAL` del device tree.** Manejó la pantalla con timings estimados y dejó una línea vertical persistente en la unidad de pruebas. La variante por defecto es la segura: Linux no toca el panel. Detalles en [`docs/PANEL.md`](docs/PANEL.md).
+> La pantalla ya funciona con los registros de Android, pero va **apagada por defecto**: la variante segura no toca el panel. El 7 dic unos timings estimados dejaron una línea en la unidad de pruebas. Antes de activar la variante de panel, lee [`docs/PANEL.md`](docs/PANEL.md).
 
 ## Estado
 
@@ -17,7 +17,7 @@ Linux arranca desde la partición *recovery*. Android queda intacto en `boot`, a
   <img src="docs/img/estado.svg" alt="Tablero de estado: 8 frentes funcionan y 4 no" width="100%">
 </p>
 
-En corto: arranca, tiene red por USB y consola, reconoce dongles USB-serie y cámaras USB, y ya funcionan el táctil, el cargador y el acelerómetro. Lo que falta es la pantalla, que todavía no se puede manejar sin riesgo. Probado en dos unidades del modelo 8080 con el mismo firmware (`LRX21M.vE6G-0`).
+En corto: arranca, tiene red por USB y consola, reconoce dongles USB-serie y cámaras USB, y ya funcionan el táctil, el cargador y el acelerómetro. La pantalla ya muestra la terminal con los registros de Android, en una variante aparte que todavía no trae el táctil. Probado en dos unidades del modelo 8080 con el mismo firmware (`LRX21M.vE6G-0`).
 
 ## Documentación
 
