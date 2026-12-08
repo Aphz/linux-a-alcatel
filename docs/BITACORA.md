@@ -1,55 +1,99 @@
-# Bitácora técnica del port (resumida)
+# Bitácora del port
 
-Notas del trabajo sobre una unidad de la Alcatel Pixi 3 (10) 8080, 6–7 de diciembre de 2026. Los números de serie y datos propios de la unidad se omitieron a propósito.
+Lo que hicimos, en orden, del 6 al 7 de diciembre de 2026. Las unidades se nombran por orden de llegada y sin número de serie.
 
-## Preparación (6 dic)
-- Se respaldó la eMMC en solo lectura con mtkclient (`printgpt`, `gpt` y el rango `0`–`0x4780000`, que contiene nvram, boot y recovery propios). Comparada con otra unidad del mismo firmware (`vE6G-0`): GPT, preloader, lk, boot, recovery y logo idénticos; solo difieren unos cientos de bytes de nvram.
-- Se quitaron apps de Android (debloat con `pm uninstall -k --user 0`, reversible) y se dejó el boot con Magisk como respaldo opcional. Android no se usa para el port; solo para dejar el equipo limpio y leer datos de hardware.
-- Hardware leído en vivo: panel Raydium RM68200 MIPI-DSI WXGA (`lcm=rm68200_txd_wxga_pixi3`), táctil Goodix GT9xx (i2c-1 `0x5d`), cargador TI bq24158, acelerómetros MC3XXX/bma2xx, combo Wi-Fi/BT MT6627.
-- Se halló en pmaports el kernel `linux-postmarketos-mediatek-mt8127` (Linux 7.3, fork SED4906/linux-custom) usado por el Amazon Fire 7 (2015), con el mismo SoC. Se tomó como base. Hay también un port antiguo de un pariente MT8127 con kernel 3.10 (archivado): sirve de referencia, no de base.
-- Entorno: pmbootstrap 3.13 en una VM Linux (Colima) con ccache; mirrors por HTTPS (por HTTP los índices llegaban cortados).
+## 6 dic — preparar la primera unidad
 
-## Hito 1: primer arranque (6 dic)
-- Se escribió un DTS propio a partir del del Fire 7: RAM de 1 GB con las zonas de LK reservadas, `simple-framebuffer` 800×1280 `x8r8g8b8` stride 3200 en `0xBE400000`, tubería de pantalla MediaTek apagada, sin táctil/cargador/batería del Fire, i2c1 activo.
-- Paquete `device-alcatel-8080` (DTB anexado, red USB ECM, etiquetas MTK, grabado por mtkclient). Imagen armada a mano porque `boot-deploy` pierde la cabecera MTK `KERNEL`.
-- Imagen grabada en **recovery**; Android en `boot` intacto.
-- Primeras pruebas: el kernel arrancaba (leía el DTB: «Machine model: Alcatel OneTouch Pixi 3 (10) Wi-Fi (8080)») pero la tablet reiniciaba a los ~45 s y la pantalla no mostraba nada. Por el puerto serie del gadget solo llegaban los primeros 512 B del log.
-- Se corrigió una nota errónea: el kernel precompilado **sí** trae `ARM_ATAG_DTB_COMPAT`; los ATAG de LK pisan memoria/initrd/cmdline.
-- Variante con `loglevel=3`, `regulator_ignore_unused` e iommu/larb/smi desactivados: el log reveló `Initramfs unpacking failed: invalid magic at start of compressed archive`.
-- **Causa**: cabecera MTK duplicada en el initramfs (`boot-deploy` ya había dejado una `RECOVERY` y el script agregaba otra). Sin initramfs no hay init, se cuelga y el watchdog reinicia. Solución: una sola cabecera, con detección y validación del formato en `armar_imagen.sh`.
-- **Hito 1 logrado**: el kernel 7.3 arranca entero, simpledrm toma `fb0` 800×1280×32, `lima` inicializa, el initramfs corre y se llega a la shell de depuración de postmarketOS (BusyBox). Log completo en `logs/arranque-exitoso-hito1.txt`.
-- Hallazgos de ese arranque: (1) reinicio a ~31 s por el watchdog MTK; (2) red ECM sin IP porque `g_cdc` incrustado ocupa el UDC; (3) pantalla negra tras el splash (simpledrm no maneja el panel ni la luz de fondo); (4) la eMMC no inicializa en mainline, el rootfs irá en microSD o en el initramfs.
-- Solución de 1 y 2 sin recompilar el kernel: gancho `50-cyberdeck.sh` en el initramfs que frena el watchdog (`printf V > /dev/watchdog`) y levanta `usb0` con `unudhcpd`. Verificado: ya no reinicia, el anfitrión toma `172.16.42.2` solo y hay telnet.
+Lo primero fue respaldar la eMMC en solo lectura con mtkclient: `printgpt`, `gpt` y el tramo de `0` a `0x4780000`, donde viven la nvram, el boot y la recovery de esa unidad. Al compararla con otra tablet del mismo firmware (`vE6G-0`), la GPT, el preloader, el lk, el boot, la recovery y el logo salieron idénticos. Solo cambiaban unos cientos de bytes de nvram.
 
-## Fase 2: kernel propio (6 dic noche)
-- Se comprobó que con simplefb escribir blanco en `/dev/fb0` no se ve: la tubería OVL/RDMA→DSI está apagada y no hay `/sys/class/backlight`. Para ver imagen hay que encender la tubería DSI y manejar el panel RM68200.
-- Paquete `linux-cyberdeck` (fork SED4906 + fragmentos): USB-serie (cp210x, ch341, ftdi, pl2303, option), USB ACM, táctil Goodix, cargador bq2415x, regulador MT6323, panel RM68200, DEBUG_FS/DEVMEM/SYSRQ. Verificado por `modules.builtin`.
-- Kernel v2: cámara USB (UVC) y sensores de movimiento (mc3230, bma180, bmc150, kxcjk1013).
-- El `.dts` pasó a vivir en el paquete del kernel, que lo compila en cada build (fuente única; el paquete del dispositivo ya no lleva `.dtb`).
-- Dos revisiones de código endurecieron los scripts: guardas de grabado robustas (no grabar si hay otra tablet Alcatel/MediaTek conectada), `serie.py` que no reenvía comandos no idempotentes, `armar_imagen.sh` con `clk_ignore_unused`/`pd_ignore_unused` y `console=` en los bootargs de respaldo, magic lz4, eMMC desactivada en el DTS.
+Después limpiamos Android (`pm uninstall -k --user 0`, que se puede revertir) y le dejamos el boot con Magisk. Android no participa del port: sirve para dejar la tablet liviana y para leer el hardware en vivo. Así salieron el panel Raydium RM68200 (`lcm=rm68200_txd_wxga_pixi3`), el táctil Goodix en i2c-1 `0x5d`, el cargador TI bq24158, los acelerómetros MC3XXX y bma2xx, y el combo MT6627.
 
-## Panel por DSI (7 dic): experimento que salió mal
-1. **Backlight**: el panel quedaba en espera (`supplier backlight not ready`) porque el `pwm-backlight` no tenía driver PWM. Se desacopló (LK deja la luz encendida).
-2. **Grafo OF**: `mipi_dsi_attach() failed: -19`. `mtk_dsi_host_attach` busca el panel por el grafo OF; se agregó `dsi:port@1 <-> panel:port`.
-3. **Init DCS**: `mediatek-drm` ya enlazaba (`fb0` 800×1280, conector `DSI-1`), pero la init DCS del driver `rm68200` daba `-62 (ETIME)` y `Wait DSI IRQ Timeout`.
-4. **Saltar la init DCS** (LK ya inicializó el panel): sin timeouts, el panel se enciende y recibe datos, pero se ven líneas convergentes al centro: **pixel clock/htotal incorrectos** (el modo 800×1280 a 60 MHz era una estimación).
-5. **Incidente**: tras varios arranques manejando el panel con timings estimados quedó una **línea vertical persistente** en el centro, visible también en el splash de LK (que usa el timing correcto). Diagnóstico más probable: retención de imagen del LCD por manejo DC-desbalanceado; se espera que se disipe con la tablet apagada varias horas. Si persiste, sería daño del driver de columna (hardware).
+En pmaports ya existía un kernel Linux 7.3 para el MT8127: el del Amazon Fire 7 (2015), del fork SED4906/linux-custom. Partimos de ahí. También hay un port viejo de un pariente MT8127 con kernel 3.10, archivado, que sirvió solo de consulta.
 
-**Regla resultante:** el panel solo se vuelve a manejar desde Linux con los timings reales leídos del firmware de fábrica (registros DSI en Android o LCM de LK), nunca estimados. La variante `panel-EXPERIMENTAL` queda publicada como referencia y **no debe usarse**; la variante por defecto es la segura (framebuffer de LK, sin tocar el panel).
+Todo se compiló con pmbootstrap 3.13 en una VM Linux (Colima). Los mirrors tuvieron que ir por HTTPS, porque por HTTP los índices llegaban cortados.
 
-## Pendiente
-- Leer los timings reales del panel (registros DSI `0x1400c000` en Android o desensamblado de `lk.bin`) y el pin de reset.
-- Driver PWM/backlight propio.
-- Probar en vivo táctil, cargador, acelerómetros, USB-serie y cámara UVC (por serie/red, sin necesidad de pantalla).
-- eMMC en mainline; rootfs en microSD.
-- Wi-Fi/Bluetooth internos (MT6627): sin driver mainline; alternativa con adaptador USB.
+## 6 dic — el primer arranque
 
-## 2026-12-07 — segunda unidad, todo con la variante segura
-- Otra Alcatel 8080 recién reseteada, mismo firmware. **GPT, boot y recovery idénticos** a la primera (solo difieren ~630 bytes de datos propios de la unidad, que se respaldan).
-- Respaldo de solo lectura con mtkclient tomando el preloader con un **reinicio en caliente** (`adb reboot` con mtkclient ya esperando): no hace falta apagarla ni reenchufar.
-- Root: como el boot de fábrica es byte a byte igual, sirve la misma imagen parcheada por Magisk 25.2 (verificada por hash). La app de Magisk puede quedarse en el splash sin red; el permiso de root se concede igual desde el diálogo (con la pantalla desbloqueada; con pantalla bloqueada se deniega solo) y se persiste con `magisk --sqlite`.
-- Debloat de 85 paquetes (191 → 107). Para quitar Google Play Services hay que vaciar antes `/data/system/device_policies.xml` (con respaldo) y reiniciar.
-- Imagen segura en *recovery*: kernel `-cyberdeck4`, DTB sin nodo de panel (DSI/PHY/OVL/RDMA/eMMC apagados). Tras escribir, la tablet queda en el preloader (USB `0e8d:2000`): `mtk reset` la apaga y se enciende con Power. Los scripts ahora hacen `wo …;reset`.
-- Verificado por red: arranque estable (watchdog frenado), red automática, telnet, drivers USB-serie/ACM/UVC registrados, eMMC sin mensajes, y **nada toca el DSI** (`card0` = simplefb pasivo).
-- Siguiente (sin riesgo para la pantalla): describir en el DTS el táctil, el cargador y los acelerómetros con sus GPIO/IRQ reales.
+El device tree propio salió del del Fire 7. Le pusimos 1 GB de RAM con las zonas del LK reservadas y un `simple-framebuffer` de 800×1280 (`x8r8g8b8`, stride 3200) en `0xBE400000`. Apagamos la cadena de pantalla de MediaTek, sacamos el táctil, el cargador y la batería del Fire y dejamos activo el i2c1. La imagen la armamos a mano, porque `boot-deploy` perdía la cabecera MTK `KERNEL`, y la grabamos en recovery.
 
+Las primeras pruebas fueron frustrantes:
+
+- El kernel arrancaba (leía el DTB: «Machine model: Alcatel OneTouch Pixi 3 (10) Wi-Fi (8080)»), pero la tablet se reiniciaba a los ~45 s.
+- La pantalla no mostraba nada.
+- Por el serie USB solo llegaban los primeros 512 bytes del log.
+
+Con `loglevel=3` apareció el error real: `Initramfs unpacking failed: invalid magic at start of compressed archive`. El initramfs traía dos cabeceras MTK: una de `boot-deploy` y otra nuestra. El LK quitaba una y el kernel tropezaba con la otra. Sin initramfs no había `init`, el kernel se quedaba colgado y el watchdog lo reiniciaba. Con una sola cabecera arrancó.
+
+En ese punto, el kernel 7.3 llegaba completo a la shell de depuración de postmarketOS: simpledrm tomaba `fb0` y `lima` inicializaba. El log completo está en [`logs/arranque-exitoso-hito1.txt`](../logs/arranque-exitoso-hito1.txt).
+
+Quedaban cuatro problemas:
+
+1. El watchdog de MediaTek reiniciaba la tablet a los 31 s.
+2. La red USB no tomaba IP, porque el gadget `g_cdc` incrustado le ganaba el controlador USB al de postmarketOS.
+3. La pantalla se iba a negro después del logo.
+4. La eMMC no inicializaba en mainline.
+
+Los dos primeros se resolvieron sin recompilar, con un gancho en el initramfs ([`50-cyberdeck.sh`](../pmaports/device-alcatel-8080/50-cyberdeck.sh)). El gancho frena el watchdog con `printf V > /dev/watchdog` y levanta `usb0` con `unudhcpd`. Desde ahí la tablet no se volvió a reiniciar sola, la máquina anfitriona recibe `172.16.42.2` y hay telnet.
+
+## 6 dic en la noche — kernel propio
+
+Escribir blanco en `/dev/fb0` no se veía ni con linterna. La cadena OVL/RDMA→DSI estaba apagada y no había `/sys/class/backlight`. Para ver imagen había que encender el DSI y manejar el panel de verdad.
+
+El paquete `linux-cyberdeck` suma al fork de SED4906 los drivers del deck:
+
+- USB-serie: cp210x, ch341, ftdi, pl2303 y option;
+- `cdc_acm`, para placas con USB nativo como la ESP32-C6;
+- el táctil Goodix, el cargador bq2415x, el regulador MT6323 y el panel RM68200;
+- en la segunda versión, cámara USB (UVC) y los sensores mc3230, bma180, bmc150 y kxcjk1013.
+
+Comprobamos con `modules.builtin` que quedaran incrustados.
+
+El `.dts` se mudó al paquete del kernel, que lo compila en cada build. Así ya no hay un `.dtb` armado a mano que se pueda quedar viejo.
+
+Dos revisiones de código endurecieron los scripts:
+
+- no se graba si hay otra tablet Alcatel o MediaTek conectada;
+- `serie.py` ya no reenvía comandos;
+- la imagen siempre lleva `clk_ignore_unused`, `pd_ignore_unused` y `console=`;
+- la eMMC quedó apagada en el device tree.
+
+## 7 dic — la pantalla, y lo que salió mal
+
+Para manejar el panel por DSI hubo que destrabar tres cosas:
+
+1. **La luz de fondo.** El panel quedaba en espera (`supplier backlight not ready`) porque el `pwm-backlight` no tenía driver. Le quitamos esa dependencia: el LK ya deja la luz encendida.
+2. **El grafo OF.** Daba `mipi_dsi_attach() failed: -19`. El driver DSI de MediaTek busca el panel por el grafo OF, así que agregamos `dsi:port@1 ↔ panel:port`.
+3. **La secuencia de encendido.** Con eso, `mediatek-drm` enlazó y `fb0` pasó a ser suyo (conector `DSI-1`). Pero la secuencia DCS del driver `rm68200` daba `-62 (ETIME)` y `Wait DSI IRQ Timeout`.
+
+Como el LK ya había encendido el panel, probamos saltarnos esa secuencia. Los errores desaparecieron y el panel empezó a recibir imagen. Pero el modo de 800×1280 a 60 MHz era una estimación, y en pantalla se veían líneas que se cerraban hacia el centro.
+
+Después de varios arranques así, quedó **una línea vertical persistente** en el centro, visible incluso en el logo del LK, que usa los tiempos correctos. Lo más probable es retención del LCD por manejarlo con tiempos que no le corresponden. Si es eso, se va con la tablet apagada varias horas. Si no se va, es daño del driver de columna, y eso ya es hardware.
+
+Desde ese día la regla es una sola: el panel solo se vuelve a manejar con sus tiempos reales, leídos del firmware de fábrica. La variante `panel-EXPERIMENTAL` quedó publicada como referencia, pero no se debe usar. Más detalle en [PANEL.md](PANEL.md).
+
+## 7 dic — segunda unidad, sin tocar el panel
+
+La primera unidad quedó apagada, reposando. Hicimos todo de nuevo en otra 8080 recién reseteada, con el mismo firmware. La GPT, el boot y la recovery salieron idénticos a los de la primera; solo cambiaban unos 630 bytes de datos propios, que quedaron respaldados.
+
+Lo que aprendimos en esta vuelta:
+
+- **mtkclient sin reenchufar.** Basta con un reinicio en caliente (`adb reboot` con mtkclient ya esperando) para que tome el preloader al paso. No hay que apagar la tablet ni desenchufarla.
+- **Root.** Como el boot de fábrica es byte a byte igual, sirvió la misma imagen con Magisk 25.2, verificada por hash. La app de Magisk se quedó pegada en su pantalla de inicio por falta de red, pero el diálogo de permiso salió igual. Ojo: con la pantalla bloqueada el permiso se deniega solo, así que hay que desbloquear antes. El permiso se dejó fijo con `magisk --sqlite`.
+- **Debloat.** Salieron 85 paquetes (de 191 quedaron 107). Para desinstalar Google Play Services hay que vaciar antes `/data/system/device_policies.xml`, con respaldo, y reiniciar.
+- **Grabado.** Después de escribir, la tablet queda detenida en el preloader (USB `0e8d:2000`). `mtk reset` la apaga y se vuelve a encender con Power. Los scripts ahora terminan con `wo …;reset`.
+
+Resultado, verificado por red:
+
+- arranque estable con el watchdog frenado;
+- red automática y telnet;
+- drivers USB-serie, ACM y UVC registrados;
+- la eMMC no aparece en el log;
+- nada toca el DSI (`card0` es simplefb, pasivo).
+
+## Lo que queda
+
+- Describir en el device tree el táctil, el cargador y los acelerómetros con sus GPIO e IRQ reales. Los drivers ya están incrustados; falta que el kernel sepa dónde buscarlos. Ninguno toca la pantalla.
+- Leer los tiempos reales del panel (registros DSI en `0x1400c000` con Android corriendo, o el `lk.bin` de fábrica) y su pin de reset.
+- Un driver PWM propio para la luz de fondo.
+- La eMMC en mainline; mientras tanto, el rootfs irá en una microSD.
+- Wi-Fi y Bluetooth internos (MT6627): no hay driver mainline, así que la alternativa es un adaptador USB.
