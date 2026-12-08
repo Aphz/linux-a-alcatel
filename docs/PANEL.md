@@ -46,11 +46,12 @@ El driver `panel-raydium-rm68200` de mainline declara **2 lanes**. Esa es la cau
 
 - en el panel: 4 lanes, 800×1280, reloj de 74 667 kHz y porches verticales 8/4/8;
 - se salta la secuencia de fábrica (la carga el bootloader), pero conserva despertar y encender el panel;
+- en `mtk_dsi`, solo en esta máquina: pasa a modo comando al encender, porque el bootloader lo deja en video;
 - en `mtk_dsi`, solo si la máquina es `alcatel,8080`: escribe `HSA/HBP/HFP_WC` y `TIMECON0..3` tal cual Android.
 
 El PLL queda en `0x44ec62ef`, 4,5 ppm sobre Android, bajo la tolerancia del cristal. El *spread spectrum* del PLL queda apagado.
 
-**Resultado en la unidad de pruebas** (con la variante de panel, que ya incluye táctil, cargador y acelerómetro): se ve la terminal. `scripts/verificar_panel.py` leyó en vivo los 16 registros y todos calzan. Si alguno no calza, apaga la salida al tiro. Apagar y encender la pantalla (`fb0/blank`) funciona: el panel recibe sus comandos DCS sin error.
+**Resultado en la unidad de pruebas** (con la variante de panel, que ya incluye táctil, cargador y acelerómetro): se ve la terminal. `scripts/verificar_panel.py` leyó en vivo los 16 registros y todos calzan. Si alguno no calza, apaga la salida al tiro. Al arrancar, el primer comando DCS fallaba (`failed to switch cmd mode`): el bootloader deja el DSI en modo video y el driver esperaba un fin de cuadro que nunca llegaba. El panel seguía mostrando imagen, pero el kernel lo daba por no encendido, así que apagar la pantalla no lo dormía. El parche ahora pone el DSI en modo comando al encenderlo. **Pendiente de verificar en la tablet:** arranque sin ese error, y apagar y encender la pantalla de verdad.
 
 ## Lo que falta
 

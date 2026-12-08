@@ -30,6 +30,17 @@ diff -ruN a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_ds
  	mtk_dsi_ps_control(dsi, false);
  }
  
+@@ -739,6 +754,10 @@
+ 	mtk_dsi_reset_engine(dsi);
+ 	mtk_dsi_phy_timconfig(dsi);
+ 
++	/* Cyberdeck (Pixi 3 10): LK deja MODE_CTRL en video; sin esto el primer DCS espera un VM_DONE que no llega */
++	if (of_machine_is_compatible("alcatel,8080"))
++		mtk_dsi_set_cmd_mode(dsi);
++
+ 	mtk_dsi_ps_control(dsi, true);
+ 	mtk_dsi_set_vm_cmd(dsi);
+ 	mtk_dsi_config_vdo_timing(dsi);
 diff -ruN a/drivers/gpu/drm/panel/panel-raydium-rm68200.c b/drivers/gpu/drm/panel/panel-raydium-rm68200.c
 --- a/drivers/gpu/drm/panel/panel-raydium-rm68200.c
 +++ b/drivers/gpu/drm/panel/panel-raydium-rm68200.c

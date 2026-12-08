@@ -121,5 +121,11 @@ Con Android de fábrica y root, leímos los registros del DSI y del PLL. Las dos
 
 Simulamos en el computador lo que escribiría mainline: la fórmula genérica no llega exacto. En vez de buscar un modo que se acerque, el parche escribe los valores de Android tal cual, solo en esta máquina.
 
-La primera prueba fue en la unidad que ya tenía la línea. Se vio la terminal, y los 16 registros leídos en vivo calzaron con Android. Un detalle: al apagar la pantalla, el panel se fue a dormir y no despertó, porque el parche se saltaba también los comandos para despertarlo. Corregido: ahora solo se salta la secuencia de fábrica. Apagar y encender la pantalla ya funciona. Detalle completo en [PANEL.md](PANEL.md).
+La primera prueba fue en la unidad que ya tenía la línea. Se vio la terminal, y los 16 registros leídos en vivo calzaron con Android. Un detalle: al apagar la pantalla, el panel se fue a dormir y no despertó, porque el parche se saltaba también los comandos para despertarlo. Corregido: ahora solo se salta la secuencia de fábrica. Después vimos que al arrancar ese "despierta" fallaba (el DSI seguía en modo video desde el bootloader), así que la prueba de apagar y encender no era válida. Va corregido y falta probarlo. Detalle completo en [PANEL.md](PANEL.md).
+
+## 8 dic — el táctil, con teclas pegadas
+
+Con la pantalla funcionando, el teclado en pantalla del modo de depuración respondía mal. Faltaba `evdev`, el módulo que entrega los toques a los programas: ahora va dentro del kernel. Las coordenadas calzan con la pantalla (esquinas medidas: 33,39 / 764,35 / 42,1248 / 774,1243). Pero algunas veces se perdía el aviso de "dedo levantado" y la tecla quedaba pegada.
+
+La causa probable está en el driver `goodix`: tras levantar el dedo el chip manda interrupciones sin datos, y el driver borraba igual el buffer del chip, a veces justo cuando llegaba el aviso de soltar. El parche `goodix-no-borrar-soltado.patch` solo lo borra si leyó un frame. Falta probarlo.
 
