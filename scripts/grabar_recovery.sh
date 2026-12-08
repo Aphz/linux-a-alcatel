@@ -62,9 +62,13 @@ TMP=$(mktemp -t recovery16); trap 'rm -f "$TMP"' EXIT
 cp "$IMG" "$TMP"; truncate -s 16777216 "$TMP" 2>/dev/null || dd if=/dev/zero bs=1 count=0 seek=16777216 of="$TMP" 2>/dev/null
 
 if adb devices | grep -q "^$DECK"; then
-  echo "Apagando la tablet…"; adb -s $DECK reboot -p </dev/null || true; sleep 8
+  # Reinicio en caliente: al pasar por el preloader, mtkclient (que ya está esperando) la toma.
+  # No hace falta apagarla ni reenchufar el USB.
+  echo "Reiniciando la tablet para entrar al preloader…"; ( sleep 4; adb -s $DECK reboot </dev/null ) &
+else
+  echo "Tablet sin adb: enchúfala APAGADA cuando aparezca 'Waiting for PreLoader'."
 fi
-echo "Si no la detecta: desenchufa y vuelve a enchufar el USB con la tablet apagada."
-$MTK wo $OFF $LEN "$TMP"
+# 'reset' al final: si no, la tablet queda detenida en el preloader (USB 0e8d:2000).
+$MTK multi "wo $OFF $LEN $TMP;reset"
 rm -f "$TMP"
-echo "✔ Grabado. Para probar: enciende con Vol+ y Power (menú de arranque) → Recovery, o desde Android: adb reboot recovery."
+echo "✔ Grabado. La tablet queda apagada: presiona Power; cuando arranque Android: adb reboot recovery."

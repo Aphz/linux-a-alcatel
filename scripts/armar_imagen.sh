@@ -1,6 +1,7 @@
 #!/bin/sh
-# Arma boot.img para la RECOVERY de la Alcatel 8080. Corre DENTRO del rootfs de pmbootstrap:
-#   colima ssh -- bash -lc 'pmbootstrap chroot -r -- sh -s' < scripts/armar_imagen.sh
+# Arma boot.img para la RECOVERY de la Alcatel 8080. Corre DENTRO del rootfs de pmbootstrap
+# (copiarlo antes a <work>/chroot_rootfs_alcatel-8080/tmp/; ver docs/GUIA.md, paso 3):
+#   pmbootstrap chroot -r -- env BOOTARGS="pmos.debug-shell loglevel=4 regulator_ignore_unused" sh /tmp/armar_imagen.sh
 # Por qué a mano: boot-deploy pierde la cabecera MTK «KERNEL» al anexar el DTB y deja
 # /boot/initramfs con su propia cabecera «RECOVERY» (si se agrega otra, queda doble y el kernel
 # no encuentra el initramfs). LK quita UNA cabecera al cargar. El kernel trae ARM_ATAG_DTB_COMPAT:
