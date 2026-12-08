@@ -50,10 +50,9 @@ El driver `panel-raydium-rm68200` de mainline declara **2 lanes**. Esa es la cau
 
 El PLL queda en `0x44ec62ef`, 4,5 ppm sobre Android, bajo la tolerancia del cristal. El *spread spectrum* del PLL queda apagado.
 
-**Resultado en la unidad de pruebas:** se ve la terminal. `scripts/verificar_panel.py` leyó en vivo los 16 registros y todos calzan. Si alguno no calza, apaga la salida al tiro. Apagar y encender la pantalla (`fb0/blank`) funciona: el panel recibe sus comandos DCS sin error.
+**Resultado en la unidad de pruebas** (con la variante de panel, que ya incluye táctil, cargador y acelerómetro): se ve la terminal. `scripts/verificar_panel.py` leyó en vivo los 16 registros y todos calzan. Si alguno no calza, apaga la salida al tiro. Apagar y encender la pantalla (`fb0/blank`) funciona: el panel recibe sus comandos DCS sin error.
 
 ## Lo que falta
 
-- Juntar esta variante con la segura, para tener pantalla junto con el táctil, el cargador y el acelerómetro.
 - Un driver **PWM de la luz de fondo** (`disp-pwm`). Hoy queda como la deja el bootloader.
 - Probar varias horas encendida antes de declararla estable.
