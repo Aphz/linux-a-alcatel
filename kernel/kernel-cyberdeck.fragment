@@ -16,10 +16,16 @@ CONFIG_USB_SERIAL_WWAN=y
 CONFIG_USB_ACM=y
 # USB anfitrión en el OTG MUSB
 CONFIG_USB_OTG=y
+# MUSB doble rol: parte como dispositivo (red ECM + ttyGS0), host por /sys/class/usb_role
+CONFIG_USB_MUSB_DUAL_ROLE=y
+CONFIG_USB_ROLE_SWITCH=y
+# teclado y ratón virtuales desde espacio de usuario
+CONFIG_INPUT_UINPUT=y
 # táctil Goodix
 CONFIG_INPUT_TOUCHSCREEN=y
 CONFIG_TOUCHSCREEN_GOODIX=y
 CONFIG_INPUT_EVDEV=y
+CONFIG_BACKLIGHT_PWM=y
 # cargador bq24158 (familia bq2415x)
 CONFIG_POWER_SUPPLY=y
 CONFIG_CHARGER_BQ2415X=y
@@ -28,3 +34,15 @@ CONFIG_REGULATOR=y
 CONFIG_REGULATOR_MT6323=y
 # panel Raydium RM68200 (DSI) para fase 2b
 CONFIG_DRM_PANEL_RAYDIUM_RM68200=y
+# Bluetooth por adaptador USB (el MT6627 interno no tiene driver mainline): teclados BT clásicos y BLE
+CONFIG_RFKILL=y
+CONFIG_BT=y
+CONFIG_BT_BREDR=y
+CONFIG_BT_LE=y
+CONFIG_BT_RFCOMM=y
+CONFIG_BT_RFCOMM_TTY=y
+CONFIG_BT_HIDP=y
+CONFIG_BT_HCIBTUSB=y
+CONFIG_BT_HCIBTUSB_BCM=y
+CONFIG_BT_HCIBTUSB_RTL=y
+CONFIG_UHID=y

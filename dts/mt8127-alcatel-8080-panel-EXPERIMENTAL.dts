@@ -156,7 +156,7 @@
 			compatible = "raydium,rm68200";
 			reg = <0>;
 			power-supply = <&reg_3p3v>;
-			/* backlight: LK la deja encendida; el pwm-backlight propio se agrega en fase 2c (driver PWM) */
+			backlight = <&backlight>;
 			/* reset-gpios: pin exacto del TXD por confirmar (el driver lo trata como opcional) */
 			port {
 				panel_in: endpoint {
@@ -243,6 +243,9 @@
 		clock-names = "main","mcu","univpll";
 		dr_mode = "otg";
 		usb-role-switch;
+		/* parte como dispositivo (red ECM y ttyGS0); host por /sys/class/usb_role.
+		 * Lo lee musb-mtk-rol-inicial.patch. */
+		role-switch-default-mode = "peripheral";
 
 		connector {
 			compatible = "usb-b-connector";
@@ -424,6 +427,25 @@
 		non-removable;
 	};
 
+	/* microSD (MSDC1). LK deja VMC y VMCH del MT6323 encendidos a 3,3 V: se usa el fijo de 3,3 V para no
+	 * tocarlos (sin UHS, nada de bajar a 1,8 V). Sin pin de detección conocido: se sondea (broken-cd). */
+	mmc1: mmc@11240000 {
+		compatible = "mediatek,mt2701-mmc";
+		reg = <0 0x11240000 0 0x1000>;
+		interrupts = <GIC_SPI 40 IRQ_TYPE_LEVEL_LOW>;
+		vmmc-supply = <&reg_3p3v>;
+		vqmmc-supply = <&reg_3p3v>;
+		clocks = <&pericfg CLK_PERI_MSDC30_1>,
+		<&topckgen CLK_TOP_MSDC30_1_SEL>;
+		clock-names = "source", "hclk";
+		pinctrl-names = "default";
+		pinctrl-0 = <&mmc1_pins_default>;
+		bus-width = <4>;
+		max-frequency = <50000000>;
+		cap-sd-highspeed;
+		broken-cd;
+	};
+
 	reg_1p8v: regulator-1p8v {
 		compatible = "regulator-fixed";
 		regulator-name = "fixed-1.8V";
@@ -440,6 +462,14 @@
 		regulator-max-microvolt = <3300000>;
 		regulator-boot-on;
 		regulator-always-on;
+	};
+
+	/* Luz de fondo: PWM del BLS como Android (26 MHz / 1024 = 25,4 kHz; brillo 1 de Android = 32) */
+	backlight: backlight {
+		compatible = "pwm-backlight";
+		pwms = <&bls 0 39384>;
+		brightness-levels = <0 32 64 96 128 192 256 384 512 768 1023>;
+		default-brightness-level = <10>;
 	};
 
 	memory {
@@ -472,6 +502,11 @@
 	};
 };
 
+/* Sin este nombre, topckgen no encuentra su padre "clk26m": pwm_sel y univpll quedan huérfanos con tasa 0 */
+&clk26m {
+	clock-output-names = "clk26m";
+};
+
 &pio {
 	mmc0_pins_default: mmc0default {
 		pins-cmd-dat {
@@ -496,6 +531,24 @@
 		pins-rst {
 			pinmux = <MT8127_PIN_131_MSDC0_RSTB__FUNC_MSDC0_RSTB>;
 			bias-pull-up;
+		};
+	};
+
+	/* MSDC1 en el MT8127 = pines 121-126, función 1 (tabla de pinctrl-mtk-mt8127.h; Android los deja en modo 1) */
+	mmc1_pins_default: mmc1default {
+		pins-cmd-dat {
+			pinmux = <(MTK_PIN_NO(121) | 1)>,	/* MSDC1_CMD */
+			<(MTK_PIN_NO(123) | 1)>,	/* MSDC1_DAT0 */
+			<(MTK_PIN_NO(124) | 1)>,	/* MSDC1_DAT1 */
+			<(MTK_PIN_NO(125) | 1)>,	/* MSDC1_DAT2 */
+			<(MTK_PIN_NO(126) | 1)>;	/* MSDC1_DAT3 */
+			input-enable;
+			bias-pull-up;
+		};
+
+		pins-clk {
+			pinmux = <(MTK_PIN_NO(122) | 1)>;	/* MSDC1_CLK */
+			bias-pull-down;
 		};
 	};
 

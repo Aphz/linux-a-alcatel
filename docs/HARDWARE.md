@@ -16,15 +16,18 @@ Firmware de fábrica de las unidades medidas: `LRX21M.vE6G-0` (Android 5.0.1, co
 | Acelerómetro | Bosch **BMA222E** en i2c-2, `0x18` (chip ID `0xF8`). Android registra un MC3XXX en `0x4c` que no está montado |
 | Wi-Fi, Bluetooth, FM y GPS | Combo MT6627, sin driver mainline |
 | GPU | Mali-450 (`lima` inicializa en mainline) |
-| USB | MUSB OTG (`USB_MUSB_MEDIATEK`); en Linux trabaja como gadget (ECM + ACM) |
+| USB | MUSB OTG (`USB_MUSB_MEDIATEK`), compilado en doble rol. Arranca como dispositivo (gadget ECM + ACM) y se puede pasar a host desde sysfs |
 | eMMC | MSDC0. **No inicializa en mainline** (`Card stuck being busy`), por eso está apagada en el device tree |
 
 ## Estado en mainline
 
 | | Detalle |
 |---|---|
-| Funciona | Arranque, initramfs y shell, serie USB, red USB, watchdog controlado, USB-serie (cp210x, ch341, ftdi, pl2303, option), `cdc_acm`, cámara USB (`uvcvideo`), GPU `lima`, táctil Goodix, cargador bq24158 y acelerómetro BMA222E |
-| No funciona | Pantalla y luz de fondo ([PANEL.md](PANEL.md)), eMMC, Wi-Fi y Bluetooth internos |
+| Funciona | Arranque, initramfs y shell, serie USB (`ttyGS0`), red USB (ECM), watchdog controlado, GPU `lima`, táctil Goodix, cargador bq24158 y acelerómetro BMA222E |
+| Funciona con la variante experimental | Pantalla, con el táctil verificado sobre ella. Pide `_panel_experimental=1` y `mt8127-alcatel-8080-panel-EXPERIMENTAL.dts` ([PANEL.md](PANEL.md)) |
+| En la rama, sin probar del todo | Luz de fondo por PWM del BLS (verificada por sysfs, faltan los niveles) y lector microSD |
+| Compilado, sin probar | USB host por el doble rol del MUSB, y con él los drivers del lado host: USB-serie (cp210x, ch341, ftdi, pl2303, option), `cdc_acm`, cámara USB (`uvcvideo`). También `uinput` |
+| No funciona | eMMC, Wi-Fi y Bluetooth internos |
 
 ## Cómo se encontraron los pines
 
@@ -67,9 +70,42 @@ Se partió de la configuración `ford_defconfig` del fork SED4906 y se le incrus
 
 - USB-serie: `CP210X`, `CH341`, `FTDI_SIO`, `PL2303`, `OPTION`, `WWAN`;
 - `USB_ACM` y `USB_OTG`;
+- MUSB en doble rol (`USB_MUSB_DUAL_ROLE`, con `USB_ROLE_SWITCH`) y `INPUT_UINPUT`;
 - táctil `TOUCHSCREEN_GOODIX`, cargador `CHARGER_BQ2415X` y regulador `REGULATOR_MT6323`;
 - panel `DRM_PANEL_RAYDIUM_RM68200`;
 - depuración: `DEBUG_FS`, `DEVMEM`, `MAGIC_SYSRQ`;
 - cámara USB (`USB_VIDEO_CLASS`) y sensores IIO (`MC3230`, `BMA180`, `BMC150_ACCEL`, `KXCJK1013`).
 
 Los fragmentos están en [`kernel/`](../kernel). La configuración completa que resulta es [`pmaports/linux-cyberdeck/config-cyberdeck.armv7`](../pmaports/linux-cyberdeck/config-cyberdeck.armv7).
+
+## USB: dispositivo y host
+
+El MUSB queda en doble rol (`USB_MUSB_DUAL_ROLE`). El device tree lo declara `dr_mode = "otg"` con `usb-role-switch`, y además `role-switch-default-mode = "peripheral"`. Sin esa línea el driver arrancaría sin rol y dejaría que el pin ID decida, y eso en esta placa no está medido. El parche `musb-mtk-rol-inicial.patch` lee la propiedad en el probe y deja el puerto como **dispositivo** desde el principio, con la misma secuencia de PHY que el kernel solo gadget. La red ECM (`172.16.42.1`) y la consola `ttyGS0` siguen igual que antes. La propiedad se lee **solo al arrancar**: después manda lo que se escriba en sysfs.
+
+`mediatek,musb.yaml` no lista `role-switch-default-mode`, así que `make dtbs_check` lo marcaría. El dtb compila igual.
+
+El rol se cambia en `/sys/class/usb_role/*/role`. Los valores útiles son `device` y `host`:
+
+```sh
+cat /sys/class/usb_role/*/role        # device al arrancar
+```
+
+> **PELIGRO: no escribas `none`.** Ese valor le devuelve el control al pin ID sin vuelta automática. Si el pin dice host o nada, se pierden la red USB y la consola serie hasta reiniciar, o hasta volver a grabar la imagen si el problema se repite al arrancar.
+
+Pasar a host corta la red USB y la consola serie, que son la sesión desde la que se da la orden. Por eso el cambio tiene que programar su propia vuelta. La vuelta la hace el shell, no el kernel: no hay temporizador en el driver.
+
+```sh
+R=$(echo /sys/class/usb_role/*/role)
+nohup sh -c "echo host > $R; sleep 120; echo device > $R" >/dev/null 2>&1 &
+```
+
+Falta comprobar que la imagen trae `nohup` (en busybox es opcional). Si no está, esto hace lo mismo:
+
+```sh
+R=$(echo /sys/class/usb_role/*/role)
+( trap "" HUP; echo host > $R; sleep 120; echo device > $R ) </dev/null >/dev/null 2>&1 &
+```
+
+Durante esos 120 s el puerto es host. Después vuelve a dispositivo y la red ECM regresa (en el PC puede hacer falta levantar la interfaz de nuevo). Si algo falla, un reinicio deja el puerto otra vez como dispositivo. Para dejarlo en host sin vuelta, la orden se da desde la propia tablet (teclado o terminal en pantalla).
+
+En host la tablet **no da 5 V** por el micro-USB: el device tree no describe ningún regulador de VBUS. Tampoco está comprobado que baste un hub con fuente propia. El t-phy no fuerza `VBUSVALID` y los hubs no devuelven VBUS por el puerto de subida, así que el controlador podría marcar `VBUSERROR` y soltar la sesión. Lo más probable es que funcione con un cable OTG en Y o un adaptador OTG con inyección de 5 V. Se prueba en la fase 0. Todo esto está compilado, pero todavía no se ha probado en la tablet.
