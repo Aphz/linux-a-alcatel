@@ -1,11 +1,18 @@
 musb: mediatek: rol inicial desde role-switch-default-mode
 
-Con dr_mode = "otg" el glue arranca sin rol (USB_ROLE_NONE) y el PHY lee el
-pin ID por hardware. En la Alcatel 8080 la red ECM y ttyGS0 son la unica via
-de acceso, asi que el puerto debe partir como dispositivo. Si el DT trae
-role-switch-default-mode = "peripheral", el MUSB_OTG que pide el core al
-iniciar se resuelve como dispositivo; el cambio a host sigue por
-/sys/class/usb_role.
+Con dr_mode = "otg" el glue arranca sin rol (USB_ROLE_NONE, PHY en modo OTG)
+y deja que el pin ID decida. En la Alcatel 8080 la red ECM y ttyGS0 son la
+unica via de acceso, asi que el puerto debe partir como dispositivo.
+
+Si el DT trae role-switch-default-mode = "peripheral":
+- el probe deja role = DEVICE y phy_mode = DEVICE, asi mtk_musb_init hace
+  phy_init, phy_power_on y phy_set_mode(DEVICE), la misma secuencia que el
+  build solo gadget;
+- el MUSB_OTG que pide el core al terminar de iniciar se resuelve como
+  DEVICE, que ya es el modo actual, y mtk_musb_set_mode retorna sin tocar
+  nada.
+El cambio de rol sigue por /sys/class/usb_role. La propiedad solo se lee al
+arrancar.
 
 --- a/drivers/usb/musb/mediatek.c
 +++ b/drivers/usb/musb/mediatek.c
@@ -13,7 +20,7 @@ iniciar se resuelve como dispositivo; el cambio a host sigue por
  	case MUSB_OTG:
  		new_mode = PHY_MODE_USB_OTG;
  		new_role = USB_ROLE_NONE;
-+		/* rol por defecto del DT: forzar dispositivo en vez de leer el pin ID */
++		/* rol por defecto del DT: igual que en el probe, para retornar sin cambios */
 +		if (usb_get_role_switch_default_mode(glue->dev) == USB_DR_MODE_PERIPHERAL) {
 +			new_mode = PHY_MODE_USB_DEVICE;
 +			new_role = USB_ROLE_DEVICE;
@@ -21,3 +28,15 @@ iniciar se resuelve como dispositivo; el cambio a host sigue por
  		break;
  	default:
  		dev_err(glue->dev, "Invalid mode request\n");
+@@ -445,6 +450,11 @@ static int mtk_musb_probe(struct platform_device *pdev)
+ 	case USB_DR_MODE_OTG:
+ 		glue->phy_mode = PHY_MODE_USB_OTG;
+ 		glue->role = USB_ROLE_NONE;
++		/* arrancar como dispositivo, sin depender del pin ID (no medido) */
++		if (usb_get_role_switch_default_mode(dev) == USB_DR_MODE_PERIPHERAL) {
++			glue->phy_mode = PHY_MODE_USB_DEVICE;
++			glue->role = USB_ROLE_DEVICE;
++		}
+ 		break;
+ 	default:
+ 		return dev_err_probe(&pdev->dev, -EINVAL,

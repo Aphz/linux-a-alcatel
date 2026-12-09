@@ -80,21 +80,32 @@ Los fragmentos están en [`kernel/`](../kernel). La configuración completa que 
 
 ## USB: dispositivo y host
 
-El MUSB queda en doble rol (`USB_MUSB_DUAL_ROLE`). El device tree lo declara `dr_mode = "otg"` con `usb-role-switch`, y además `role-switch-default-mode = "peripheral"`. Sin esa línea el driver arranca sin rol y deja que el pin ID decida, y eso en esta placa no está medido. El parche `musb-mtk-rol-inicial.patch` lee la propiedad y deja el puerto como **dispositivo** al arrancar, así que la red ECM (`172.16.42.1`) y la consola `ttyGS0` siguen igual que antes.
+El MUSB queda en doble rol (`USB_MUSB_DUAL_ROLE`). El device tree lo declara `dr_mode = "otg"` con `usb-role-switch`, y además `role-switch-default-mode = "peripheral"`. Sin esa línea el driver arrancaría sin rol y dejaría que el pin ID decida, y eso en esta placa no está medido. El parche `musb-mtk-rol-inicial.patch` lee la propiedad en el probe y deja el puerto como **dispositivo** desde el principio, con la misma secuencia de PHY que el kernel solo gadget. La red ECM (`172.16.42.1`) y la consola `ttyGS0` siguen igual que antes. La propiedad se lee **solo al arrancar**: después manda lo que se escriba en sysfs.
 
-El rol se cambia en `/sys/class/usb_role/*/role` (`device`, `host` o `none`):
+`mediatek,musb.yaml` no lista `role-switch-default-mode`, así que `make dtbs_check` lo marcaría. El dtb compila igual.
+
+El rol se cambia en `/sys/class/usb_role/*/role`. Los valores útiles son `device` y `host`:
 
 ```sh
 cat /sys/class/usb_role/*/role        # device al arrancar
 ```
 
-Pasar a host corta la red USB y la consola serie, que son la sesión desde la que se da la orden. Por eso el cambio tiene que programar su propia vuelta:
+> **PELIGRO: no escribas `none`.** Ese valor le devuelve el control al pin ID sin vuelta automática. Si el pin dice host o nada, se pierden la red USB y la consola serie hasta reiniciar, o hasta volver a grabar la imagen si el problema se repite al arrancar.
+
+Pasar a host corta la red USB y la consola serie, que son la sesión desde la que se da la orden. Por eso el cambio tiene que programar su propia vuelta. La vuelta la hace el shell, no el kernel: no hay temporizador en el driver.
 
 ```sh
 R=$(echo /sys/class/usb_role/*/role)
 nohup sh -c "echo host > $R; sleep 120; echo device > $R" >/dev/null 2>&1 &
 ```
 
+Falta comprobar que la imagen trae `nohup` (en busybox es opcional). Si no está, esto hace lo mismo:
+
+```sh
+R=$(echo /sys/class/usb_role/*/role)
+( echo host > $R; sleep 120; echo device > $R ) </dev/null >/dev/null 2>&1 &
+```
+
 Durante esos 120 s el puerto es host. Después vuelve a dispositivo y la red ECM regresa (en el PC puede hacer falta levantar la interfaz de nuevo). Si algo falla, un reinicio deja el puerto otra vez como dispositivo. Para dejarlo en host sin vuelta, la orden se da desde la propia tablet (teclado o terminal en pantalla).
 
-En host la tablet **no da 5 V** por el micro-USB: el device tree no describe ningún regulador de VBUS. Los periféricos tienen que alimentarse desde un hub con fuente propia (o un cable OTG en Y). Todo esto está compilado, pero todavía no se ha probado en la tablet.
+En host la tablet **no da 5 V** por el micro-USB: el device tree no describe ningún regulador de VBUS. Tampoco está comprobado que baste un hub con fuente propia. El t-phy no fuerza `VBUSVALID` y los hubs no devuelven VBUS por el puerto de subida, así que el controlador podría marcar `VBUSERROR` y soltar la sesión. Lo más probable es que funcione con un cable OTG en Y o un adaptador OTG con inyección de 5 V. Se prueba en la fase 0. Todo esto está compilado, pero todavía no se ha probado en la tablet.
