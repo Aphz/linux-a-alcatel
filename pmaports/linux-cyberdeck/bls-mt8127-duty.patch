@@ -1,0 +1,89 @@
+--- a/drivers/pwm/pwm-mtk-disp.c
++++ b/drivers/pwm/pwm-mtk-disp.c
+@@ -39,8 +39,14 @@
+ 
+ 	unsigned int bls_debug;
+ 	u32 bls_debug_mask;
++
++	/* MT8127: el BLS usa un registro de duty de 10 bits y periodo fijo de 1024 cuentas (como Android) */
++	unsigned int duty;
+ };
+ 
++#define PWM_DUTY_BIT_WIDTH	10
++#define PWM_DUTY_MAX		((1 << PWM_DUTY_BIT_WIDTH) - 1)
++
+ struct mtk_disp_pwm {
+ 	const struct mtk_pwm_data *data;
+ 	struct clk *clk_main;
+@@ -115,6 +121,31 @@
+ 	 * high_width = (PWM_CLK_RATE * duty_ns) / (10^9 * (clk_div + 1))
+ 	 */
+ 	rate = clk_get_rate(mdp->clk_main);
++
++	if (mdp->data->duty) {
++		u64 cycles = mul_u64_u64_div_u64(state->period, rate, NSEC_PER_SEC);
++
++		clk_div = (cycles ? cycles - 1 : 0) >> PWM_DUTY_BIT_WIDTH;
++		if (!rate || clk_div > PWM_CLKDIV_MAX) {
++			if (!mdp->enabled) {
++				clk_disable_unprepare(mdp->clk_mm);
++				clk_disable_unprepare(mdp->clk_main);
++			}
++			return -EINVAL;
++		}
++		high_width = min_t(u64, PWM_DUTY_MAX,
++				   mul_u64_u64_div_u64(state->duty_cycle, rate,
++						       NSEC_PER_SEC * (clk_div + 1)));
++		writel(0, mdp->base + mdp->data->bls_debug);
++		mtk_disp_pwm_update_bits(mdp, mdp->data->con0, PWM_CLKDIV_MASK,
++					 clk_div << PWM_CLKDIV_SHIFT);
++		writel(high_width, mdp->base + mdp->data->duty);
++		mtk_disp_pwm_update_bits(mdp, DISP_PWM_EN, mdp->data->enable_mask,
++					 mdp->data->enable_mask);
++		mdp->enabled = true;
++		return 0;
++	}
++
+ 	clk_div = mul_u64_u64_div_u64(state->period, rate, NSEC_PER_SEC) >>
+ 			  PWM_PERIOD_BIT_WIDTH;
+ 	if (clk_div > PWM_CLKDIV_MAX) {
+@@ -207,6 +238,17 @@
+ 	pwm_en = readl(mdp->base + DISP_PWM_EN);
+ 	state->enabled = !!(pwm_en & mdp->data->enable_mask);
+ 	clk_div = FIELD_GET(PWM_CLKDIV_MASK, con0);
++	if (mdp->data->duty) {
++		high_width = readl(mdp->base + mdp->data->duty) & PWM_DUTY_MAX;
++		state->period = rate ? DIV64_U64_ROUND_UP((PWM_DUTY_MAX + 1ULL) * (clk_div + 1) *
++							  NSEC_PER_SEC, rate) : 0;
++		state->duty_cycle = rate ? DIV64_U64_ROUND_UP(high_width * (clk_div + 1) *
++							      NSEC_PER_SEC, rate) : 0;
++		state->polarity = PWM_POLARITY_NORMAL;
++		clk_disable_unprepare(mdp->clk_mm);
++		clk_disable_unprepare(mdp->clk_main);
++		return 0;
++	}
+ 	period = FIELD_GET(PWM_PERIOD_MASK, con1);
+ 	/*
+ 	 * period has 12 bits, clk_div 11 and NSEC_PER_SEC has 30,
+@@ -274,6 +316,13 @@
+ 	.bls_debug_mask = 0x3,
+ };
+ 
++static const struct mtk_pwm_data mt8127_pwm_data = {
++	.enable_mask = BIT(16),
++	.con0 = 0xa8,
++	.duty = 0xa0,
++	.bls_debug = 0xb0,	/* se deja en 0, como Android */
++};
++
+ static const struct mtk_pwm_data mt8173_pwm_data = {
+ 	.enable_mask = BIT(0),
+ 	.con0 = 0x10,
+@@ -296,6 +345,7 @@
+ 
+ static const struct of_device_id mtk_disp_pwm_of_match[] = {
+ 	{ .compatible = "mediatek,mt2701-disp-pwm", .data = &mt2701_pwm_data },
++	{ .compatible = "mediatek,mt8127-disp-pwm", .data = &mt8127_pwm_data },
+ 	{ .compatible = "mediatek,mt6595-disp-pwm", .data = &mt8173_pwm_data },
+ 	{ .compatible = "mediatek,mt8173-disp-pwm", .data = &mt8173_pwm_data },
+ 	{ .compatible = "mediatek,mt8183-disp-pwm", .data = &mt8183_pwm_data },

@@ -129,3 +129,13 @@ Con la pantalla funcionando, el teclado en pantalla del modo de depuración resp
 
 La causa probable está en el driver `goodix`: tras levantar el dedo el chip manda interrupciones sin datos, y el driver borraba igual el buffer del chip, a veces justo cuando llegaba el aviso de soltar. El parche `goodix-no-borrar-soltado.patch` solo lo borra si leyó un frame. Probado: se escribió un nombre completo en el teclado en pantalla sin ninguna tecla pegada.
 
+
+## 8 dic — luz de fondo y lector microSD (rama `luz-de-fondo`, sin probar del todo)
+
+**Luz de fondo.** En Android, el brillo sale del bloque BLS (`0x1400A000`). Usa un registro de duty de 10 bits (`0xA0`) con un período fijo de 1024 ciclos de 26 MHz, unos 25,4 kHz. El driver de mainline está hecho para otra variante, la del MT2701, y en el MT8127 no movía nada. El parche `bls-mt8127-duty.patch` agrega el modo del MT8127.
+
+Además, el reloj de 26 MHz del `mt8127.dtsi` no tenía nombre. Eso dejaba sin padre, con tasa 0, a `pwm_sel`, `univpll` y los relojes de la MMC. Lo arregla `clock-output-names = "clk26m"` en el DTS.
+
+En la tablet, el kernel registra la luz de fondo y con brillo máximo escribe lo mismo que Android con 255 (`0x3FF`). La pantalla sigue calzando 16/16 y el resto del hardware funciona igual que antes. Antes probamos a mano, escribiendo los valores de Android en los registros: se vio cada nivel y, apagada, la pantalla quedó negra del todo. **Falta** probar los niveles pasando por el driver.
+
+**microSD.** Agregamos el nodo `mmc1` (MSDC1). En el MT8127 usa los pines **121 a 126**, no los mismos del MT2701. Va a 3,3 V fijos, que el bootloader ya deja encendidos en el PMIC, y como no conocemos el pin que detecta la tarjeta, el kernel la sondea cada cierto tiempo. Compila, pero **no está probado**: todavía no hay una tarjeta para ponerle.
