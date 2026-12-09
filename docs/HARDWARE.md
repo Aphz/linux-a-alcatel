@@ -103,7 +103,7 @@ Falta comprobar que la imagen trae `nohup` (en busybox es opcional). Si no está
 
 ```sh
 R=$(echo /sys/class/usb_role/*/role)
-( echo host > $R; sleep 120; echo device > $R ) </dev/null >/dev/null 2>&1 &
+( trap "" HUP; echo host > $R; sleep 120; echo device > $R ) </dev/null >/dev/null 2>&1 &
 ```
 
 Durante esos 120 s el puerto es host. Después vuelve a dispositivo y la red ECM regresa (en el PC puede hacer falta levantar la interfaz de nuevo). Si algo falla, un reinicio deja el puerto otra vez como dispositivo. Para dejarlo en host sin vuelta, la orden se da desde la propia tablet (teclado o terminal en pantalla).
