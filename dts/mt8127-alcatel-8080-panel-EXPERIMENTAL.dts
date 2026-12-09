@@ -243,6 +243,9 @@
 		clock-names = "main","mcu","univpll";
 		dr_mode = "otg";
 		usb-role-switch;
+		/* parte como dispositivo (red ECM y ttyGS0); host por /sys/class/usb_role.
+		 * Lo lee musb-mtk-rol-inicial.patch. */
+		role-switch-default-mode = "peripheral";
 
 		connector {
 			compatible = "usb-b-connector";

@@ -1,0 +1,23 @@
+musb: mediatek: rol inicial desde role-switch-default-mode
+
+Con dr_mode = "otg" el glue arranca sin rol (USB_ROLE_NONE) y el PHY lee el
+pin ID por hardware. En la Alcatel 8080 la red ECM y ttyGS0 son la unica via
+de acceso, asi que el puerto debe partir como dispositivo. Si el DT trae
+role-switch-default-mode = "peripheral", el MUSB_OTG que pide el core al
+iniciar se resuelve como dispositivo; el cambio a host sigue por
+/sys/class/usb_role.
+
+--- a/drivers/usb/musb/mediatek.c
++++ b/drivers/usb/musb/mediatek.c
+@@ -234,6 +234,11 @@ static int mtk_musb_set_mode(struct musb *musb, u8 mode)
+ 	case MUSB_OTG:
+ 		new_mode = PHY_MODE_USB_OTG;
+ 		new_role = USB_ROLE_NONE;
++		/* rol por defecto del DT: forzar dispositivo en vez de leer el pin ID */
++		if (usb_get_role_switch_default_mode(glue->dev) == USB_DR_MODE_PERIPHERAL) {
++			new_mode = PHY_MODE_USB_DEVICE;
++			new_role = USB_ROLE_DEVICE;
++		}
+ 		break;
+ 	default:
+ 		dev_err(glue->dev, "Invalid mode request\n");

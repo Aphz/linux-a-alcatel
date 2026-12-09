@@ -3,7 +3,7 @@
 # Kernel base: fork SED4906/linux-custom (https://github.com/SED4906/linux-custom)
 pkgname=linux-cyberdeck
 pkgver=7.3_git20260928
-pkgrel=6
+pkgrel=7
 _commit="410e9d2f504f3babac717a2b7014aa54390995d6"
 pkgdesc="Cyberdeck Alcatel 8080 kernel (fork SED4906 + drivers del deck)"
 arch="armv7"
@@ -40,6 +40,7 @@ source="$pkgname-$_commit.tar.gz::https://github.com/SED4906/linux-custom/archiv
 	panel-pixi3-android.diff
 	goodix-no-borrar-soltado.patch
 	bls-mt8127-duty.patch
+	musb-mtk-rol-inicial.patch
 "
 builddir="$srcdir/linux-custom-$_commit"
 _panel_experimental=0   # ver prepare(): 1 = manejar el panel con los registros de Android
@@ -95,9 +96,10 @@ package() {
 
 sha512sums="
 0fd7e49552e96aa651e555af9030205a38160eca3d56784daef2f06c777587edc66d220b09ab49f9c9bdf89e937a0adf62af2a244390fdfd8df7d6431fae37ba  linux-cyberdeck-410e9d2f504f3babac717a2b7014aa54390995d6.tar.gz
-5f3658bf02e2beca4b850160c3105676d3025019b38903a2fd46f247142b9d44ee38807df303924fe7968f371fd809ce9f29303f6a5770d7ffe9aefd74a25b03  config-cyberdeck.armv7
-78f2e20f7d269237533a4e9f578655ec366f3294547584412203216e70d5fc3edfb352960de69944a7c3893628cd7cdfb9917925992ce3c85ac6062dc0c97c97  mt8127-alcatel-8080.dts
+15ae019ae22988ed08a584fe150c62fcea708b28408c0fb561c03aab71059572ec77a969d1cdbe52ace6ee0a3a93e047e731551d7de0e53737989d9c5ee7bf56  config-cyberdeck.armv7
+376fddf8d3357315dd5fc66cd24749d3e8be8ca18acfc53334d0c7db7203ef1ac306ef229fd1af75a461ed07aa5de456b1ca0f49aae441caa6ef00189b8b2e7f  mt8127-alcatel-8080.dts
 11cda80f561ce5763d69fd25909bc69742092a5394623efe557a7d0bce58de72a47ccc8e7592b91c500b987e523eed2b373d1761b48533a25e2b20aa43e43ff4  panel-pixi3-android.diff
 94f38f1e8e2192e526d97a9a0b65b4af29e0a3579b5451c45c969571266edeea8be3f1255e54f1244f88a9207590e6f82224ffe22bd54f6eb43cf700fefa699f  goodix-no-borrar-soltado.patch
 e8cc0db5ec24394e11bf709ce70a190f2038b859156ff39b74fa68ac25c252460161ada5dbc1dcf3660509d6c2d5c07ad316e180142c4d30833e0d18a21849d3  bls-mt8127-duty.patch
+a38cbac54ea1e2301e883fb5d3de1ece7e457e90aa5874b5ef0d56c078302f871670163875cd8b7511ee7cac3d1ddad17f6403f19333c7e39aada905be07c6de  musb-mtk-rol-inicial.patch
 "
